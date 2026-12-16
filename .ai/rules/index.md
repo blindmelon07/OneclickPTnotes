@@ -19,6 +19,7 @@ Before planning or editing, find the row whose globs match the file's path and r
 | app/Models/PatientAttachment.php,app/Models/Patient.php,resources/views/pages/patients/⚡show.blade.php,routes/patients.php,database/migrations/*patient_attachments* | .ai/rules/patients-migrations.md |
 | app/Models/Patient.php,resources/views/pages/patients/** | .ai/rules/patients.md |
 | app/Actions/Patients/**,resources/views/pdf/patients/**,routes/patients.php | .ai/rules/pdf-patients.md |
+| app/Models/PlanOfCareSheet.php,resources/views/pages/plan-of-care-sheets/**,resources/views/pdf/plan-of-care-sheets/**,routes/plan-of-care-sheets.php | .ai/rules/plan-of-care-sheets.md |
 | resources/views/pages/admin/**,routes/admin.php,app/Providers/AppServiceProvider.php,bootstrap/app.php | .ai/rules/providers.md |
 | resources/views/pages/admin/layout.blade.php,resources/views/pages/settings/layout.blade.php | .ai/rules/settings.md |
 | app/Models/StagingForm.php,resources/views/pages/staging-forms/**,resources/views/pdf/staging-forms/**,routes/staging-forms.php | .ai/rules/staging-forms.md |

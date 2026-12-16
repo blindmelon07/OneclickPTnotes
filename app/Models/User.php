@@ -128,7 +128,7 @@ class User extends Authenticatable implements PasskeyUser
             self::RESTRICT_OWN_CASELOAD => __('Only see patients assigned to them'),
             self::HIDE_DASHBOARD => __('Hide the Dashboard'),
             self::HIDE_CALENDAR => __('Hide the Calendar'),
-            self::HIDE_DIRECTORIES => __('Hide Doctors, HHAs and Insurance'),
+            self::HIDE_DIRECTORIES => __('Hide Doctors, HHAs, Insurance and Clinics'),
             default => $restriction,
         };
     }

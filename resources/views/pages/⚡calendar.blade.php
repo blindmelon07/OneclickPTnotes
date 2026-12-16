@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Clinic;
 use App\Models\Patient;
 use App\Models\PatientColor;
 use App\Models\Visit;
@@ -36,6 +37,11 @@ new #[Title('Calendar')] class extends Component {
     public string $month = '';
 
     /**
+     * Narrow the calendar to one clinic's visits; null shows every clinic.
+     */
+    public ?int $clinicId = null;
+
+    /**
      * The day (Y-m-d) shown in the mobile "day visits" modal, opened by tapping
      * a day's dots on narrow screens where there's no room for chip text.
      */
@@ -61,6 +67,11 @@ new #[Title('Calendar')] class extends Component {
     public function goToToday(): void
     {
         $this->month = now()->format('Y-m');
+        $this->resetPage();
+    }
+
+    public function updatedClinicId(): void
+    {
         $this->resetPage();
     }
 
@@ -127,8 +138,9 @@ new #[Title('Calendar')] class extends Component {
 
         return Visit::query()
             ->where('therapist_id', auth()->id())
+            ->when($this->clinicId, fn ($query, int $clinicId) => $query->where('clinic_id', $clinicId))
             ->whereBetween('scheduled_at', [$gridStart, $gridEnd])
-            ->with('patient')
+            ->with(['patient', 'clinic'])
             ->orderBy('scheduled_at')
             ->get();
     }
@@ -215,6 +227,17 @@ new #[Title('Calendar')] class extends Component {
             ->whereIn('id', $patientIds)
             ->orderBy('name')
             ->paginate(self::PATIENTS_PER_PAGE);
+    }
+
+    /**
+     * Every clinic, for the clinic filter.
+     *
+     * @return Collection<int, Clinic>
+     */
+    #[Computed]
+    public function clinics(): Collection
+    {
+        return Clinic::orderBy('name')->get();
     }
 
     /**
@@ -307,6 +330,17 @@ new #[Title('Calendar')] class extends Component {
 
     <div class="mb-4 flex flex-wrap items-center gap-3">
         <flux:heading size="lg">{{ $this->cursor->format('F Y') }}</flux:heading>
+
+        @if ($this->clinics->isNotEmpty())
+            <div class="w-48">
+                <flux:select wire:model.live="clinicId" size="sm" :aria-label="__('Clinic')">
+                    <flux:select.option value="">{{ __('All clinics') }}</flux:select.option>
+                    @foreach ($this->clinics as $clinic)
+                        <flux:select.option :value="$clinic->id">{{ $clinic->name }}</flux:select.option>
+                    @endforeach
+                </flux:select>
+            </div>
+        @endif
 
         <flux:spacer />
 
@@ -437,6 +471,9 @@ new #[Title('Calendar')] class extends Component {
                         <span class="font-medium">{{ $visit->scheduled_at->format('g:i A') }}</span>
                         {{ $visit->patient->name }}
                         <span class="font-medium">({{ strtoupper($visit->visit_type) }})</span>
+                        @if ($visit->clinic)
+                            <span class="block text-xs opacity-75">{{ $visit->clinic->name }}</span>
+                        @endif
                     </flux:link>
                 @empty
                     <flux:text>{{ __('No visits.') }}</flux:text>

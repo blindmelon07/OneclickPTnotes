@@ -28,6 +28,17 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    /*
+     * Twilio sends visit reminder texts (see App\Actions\Visits\SendVisitReminder).
+     * `from` is either a Twilio phone number in E.164 form (+15551234567) or a
+     * Messaging Service SID (MG...). Reminders are skipped while any is unset.
+     */
+    'twilio' => [
+        'sid' => env('TWILIO_SID'),
+        'token' => env('TWILIO_AUTH_TOKEN'),
+        'from' => env('TWILIO_FROM'),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),

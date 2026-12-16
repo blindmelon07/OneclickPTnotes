@@ -71,5 +71,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::livewire('doctors', 'pages::doctors.index')->name('doctors.index');
         Route::livewire('home-health-agencies', 'pages::home-health-agencies.index')->name('home-health-agencies.index');
         Route::livewire('insurance-companies', 'pages::insurance-companies.index')->name('insurance-companies.index');
+        Route::livewire('clinics', 'pages::clinics.index')->name('clinics.index');
     });
 });

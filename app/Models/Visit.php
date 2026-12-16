@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
 
-#[Fillable(['patient_id', 'therapist_id', 'visit_type', 'scheduled_at', 'notes'])]
+#[Fillable(['patient_id', 'therapist_id', 'clinic_id', 'visit_type', 'scheduled_at', 'notes', 'reminder_sent_at'])]
 class Visit extends Model
 {
     /** @use HasFactory<VisitFactory> */
@@ -27,6 +27,7 @@ class Visit extends Model
     {
         return [
             'scheduled_at' => 'datetime',
+            'reminder_sent_at' => 'datetime',
         ];
     }
 
@@ -44,6 +45,14 @@ class Visit extends Model
     public function therapist(): BelongsTo
     {
         return $this->belongsTo(User::class, 'therapist_id');
+    }
+
+    /**
+     * @return BelongsTo<Clinic, $this>
+     */
+    public function clinic(): BelongsTo
+    {
+        return $this->belongsTo(Clinic::class);
     }
 
     /**
@@ -76,7 +85,7 @@ class Visit extends Model
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
-            ->logOnly(['patient_id', 'therapist_id', 'visit_type', 'scheduled_at', 'notes'])
+            ->logOnly(['patient_id', 'therapist_id', 'clinic_id', 'visit_type', 'scheduled_at', 'notes', 'reminder_sent_at'])
             ->logOnlyDirty()
             ->dontLogEmptyChanges()
             ->useLogName('visit');

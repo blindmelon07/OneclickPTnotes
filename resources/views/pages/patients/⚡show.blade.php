@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Clinic;
 use App\Models\Doctor;
 use App\Models\HomeHealthAgency;
 use App\Models\InsuranceCompany;
@@ -26,6 +27,12 @@ new #[Title('Patient')] class extends Component {
     public string $address = '';
 
     public string $phone = '';
+
+    /**
+     * The patient's consent to receive visit reminder texts. Must be recorded
+     * before any are sent (TCPA); cleared automatically if they reply STOP.
+     */
+    public bool $sms_reminders_opt_in = false;
 
     public string $diagnosis = '';
 
@@ -65,6 +72,8 @@ new #[Title('Patient')] class extends Component {
 
     public string $visitScheduledAt = '';
 
+    public ?int $visitClinicId = null;
+
     public mixed $newAttachment = null;
 
     public string $newAttachmentCategory = PatientAttachment::CATEGORY_OTHER;
@@ -91,6 +100,7 @@ new #[Title('Patient')] class extends Component {
         $this->date_of_ie = $patient->date_of_ie?->toDateString();
         $this->date_of_re = $patient->date_of_re?->toDateString();
         $this->date_of_re_not_applicable = (bool) $patient->date_of_re_not_applicable;
+        $this->sms_reminders_opt_in = (bool) $patient->sms_reminders_opt_in;
         $this->date_of_dc = $patient->date_of_dc?->toDateString();
     }
 
@@ -123,6 +133,7 @@ new #[Title('Patient')] class extends Component {
             'name' => ['required', 'string', 'max:255'],
             'address' => ['nullable', 'string', 'max:255'],
             'phone' => ['nullable', 'string', 'max:255'],
+            'sms_reminders_opt_in' => ['boolean'],
             'diagnosis' => ['nullable', 'string', 'max:255'],
             'doctor_id' => ['nullable', 'exists:doctors,id'],
             'insurance_company_id' => ['nullable', 'exists:insurance_companies,id'],
@@ -185,12 +196,14 @@ new #[Title('Patient')] class extends Component {
     {
         $validated = $this->validate([
             'visitScheduledAt' => ['required', 'date'],
+            'visitClinicId' => ['nullable', 'exists:clinics,id'],
         ]);
 
         $sequence = $this->patient->nextVisitNumber();
 
         $this->patient->visits()->create([
             'therapist_id' => $this->patient->therapistForVisitNumber($sequence)?->id ?? auth()->id(),
+            'clinic_id' => $validated['visitClinicId'],
             'visit_type' => self::DEFAULT_VISIT_TYPE,
             'scheduled_at' => $validated['visitScheduledAt'],
         ]);
@@ -264,6 +277,15 @@ new #[Title('Patient')] class extends Component {
     }
 
     /**
+     * @return Collection<int, Clinic>
+     */
+    #[Computed]
+    public function clinics(): Collection
+    {
+        return Clinic::orderBy('name')->get();
+    }
+
+    /**
      * @return Collection<int, HomeHealthAgency>
      */
     #[Computed]
@@ -325,7 +347,7 @@ new #[Title('Patient')] class extends Component {
     #[Computed]
     public function upcomingVisits(): Collection
     {
-        return $this->patient->visits()->with('therapist')->withCount('notes')->where('scheduled_at', '>=', now())->orderBy('scheduled_at')->get();
+        return $this->patient->visits()->with(['therapist', 'clinic'])->withCount('notes')->where('scheduled_at', '>=', now())->orderBy('scheduled_at')->get();
     }
 }; ?>
 
@@ -356,6 +378,7 @@ new #[Title('Patient')] class extends Component {
                 <dl class="space-y-2 text-sm">
                     <div><dt class="text-zinc-500">{{ __('Address') }}</dt><dd>{{ $patient->address ?: '—' }}</dd></div>
                     <div><dt class="text-zinc-500">{{ __('Phone') }}</dt><dd>{{ $patient->phone ?: '—' }}</dd></div>
+                    <div><dt class="text-zinc-500">{{ __('Text reminders') }}</dt><dd>{{ $patient->sms_reminders_opt_in ? __('Opted in') : __('Not opted in') }}</dd></div>
                     <div><dt class="text-zinc-500">{{ __('Diagnosis') }}</dt><dd>{{ $patient->diagnosis ?: '—' }}</dd></div>
                 </dl>
             </div>
@@ -490,6 +513,7 @@ new #[Title('Patient')] class extends Component {
                         <flux:table.column>{{ __('Visit') }}</flux:table.column>
                         <flux:table.column>{{ __('Date') }}</flux:table.column>
                         <flux:table.column>{{ __('Therapist') }}</flux:table.column>
+                        <flux:table.column>{{ __('Clinic') }}</flux:table.column>
                         <flux:table.column>{{ __('Documentation') }}</flux:table.column>
                     </flux:table.columns>
 
@@ -504,6 +528,7 @@ new #[Title('Patient')] class extends Component {
                                 </flux:table.cell>
                                 <flux:table.cell>{{ $visit->scheduled_at->format('M j, Y g:i A') }}</flux:table.cell>
                                 <flux:table.cell>{{ $visit->therapist?->name }}</flux:table.cell>
+                                <flux:table.cell>{{ $visit->clinic?->name ?? '—' }}</flux:table.cell>
                                 <flux:table.cell>
                                     @if ($visit->notes_count)
                                         <flux:badge color="green" size="sm" icon="check">{{ __('Notes done') }}</flux:badge>
@@ -516,7 +541,7 @@ new #[Title('Patient')] class extends Component {
                             </flux:table.row>
                         @empty
                             <flux:table.row>
-                                <flux:table.cell colspan="4">{{ __('No upcoming visits.') }}</flux:table.cell>
+                                <flux:table.cell colspan="5">{{ __('No upcoming visits.') }}</flux:table.cell>
                             </flux:table.row>
                         @endforelse
                     </flux:table.rows>
@@ -529,6 +554,11 @@ new #[Title('Patient')] class extends Component {
         <form wire:submit="scheduleVisit" class="space-y-4">
             <flux:heading size="lg">{{ __('Schedule visit') }}</flux:heading>
             <flux:input wire:model="visitScheduledAt" type="datetime-local" :label="__('Date & time')" required />
+            <flux:select wire:model="visitClinicId" :label="__('Clinic')" :placeholder="__('No clinic')">
+                @foreach ($this->clinics as $clinic)
+                    <flux:select.option :value="$clinic->id">{{ $clinic->name }}</flux:select.option>
+                @endforeach
+            </flux:select>
             <div class="flex">
                 <flux:spacer />
                 <flux:button type="submit" variant="primary">{{ __('Schedule') }}</flux:button>
@@ -543,6 +573,10 @@ new #[Title('Patient')] class extends Component {
             <flux:input wire:model="name" :label="__('Name')" required />
             <flux:input wire:model="address" :label="__('Address')" />
             <flux:input wire:model="phone" :label="__('Phone')" />
+            <flux:field variant="inline">
+                <flux:checkbox wire:model="sms_reminders_opt_in" />
+                <flux:label>{{ __('Patient consents to appointment reminder texts') }}</flux:label>
+            </flux:field>
             <flux:input wire:model="diagnosis" :label="__('Diagnosis')" />
 
             <flux:select wire:model.live="doctor_id" :label="__('Doctor')" :placeholder="__('Select doctor')">

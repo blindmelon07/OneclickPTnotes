@@ -40,6 +40,9 @@
                         <flux:sidebar.item icon="banknotes" :href="route('insurance-companies.index')" :current="request()->routeIs('insurance-companies.*')" wire:navigate>
                             {{ __('Insurance') }}
                         </flux:sidebar.item>
+                        <flux:sidebar.item icon="map-pin" :href="route('clinics.index')" :current="request()->routeIs('clinics.*')" wire:navigate>
+                            {{ __('Clinics') }}
+                        </flux:sidebar.item>
                     @endunless
                 </flux:sidebar.group>
 
@@ -50,6 +53,9 @@
                         </flux:sidebar.item>
                         <flux:sidebar.item icon="document-text" :href="route('outpatient-forms.index')" :current="request()->routeIs('outpatient-forms.*')" wire:navigate>
                             {{ __('Outpatient Forms') }}
+                        </flux:sidebar.item>
+                        <flux:sidebar.item icon="clipboard-document-check" :href="route('plan-of-care-sheets.index')" :current="request()->routeIs('plan-of-care-sheets.*')" wire:navigate>
+                            {{ __('Plan of Care') }}
                         </flux:sidebar.item>
                     </flux:sidebar.group>
                 @endcan

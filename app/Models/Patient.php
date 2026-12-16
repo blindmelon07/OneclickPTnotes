@@ -17,6 +17,7 @@ use Spatie\Activitylog\Support\LogOptions;
     'name',
     'address',
     'phone',
+    'sms_reminders_opt_in',
     'diagnosis',
     'doctor_id',
     'insurance_company_id',
@@ -67,6 +68,7 @@ class Patient extends Model
             'date_of_re' => 'date',
             'date_of_re_not_applicable' => 'boolean',
             'date_of_dc' => 'date',
+            'sms_reminders_opt_in' => 'boolean',
         ];
     }
 
@@ -251,7 +253,7 @@ class Patient extends Model
     {
         return LogOptions::defaults()
             ->logOnly([
-                'name', 'address', 'phone', 'diagnosis', 'doctor_id', 'insurance_company_id',
+                'name', 'address', 'phone', 'sms_reminders_opt_in', 'diagnosis', 'doctor_id', 'insurance_company_id',
                 'home_health_agency_id', 'pt_assistant_id', 'approved_visits', 'cert_period', 'date_referred',
                 'date_of_ie', 'date_of_re', 'date_of_re_not_applicable', 'date_of_dc', 'pt_freq', 'pta_visits', 'status',
             ])
