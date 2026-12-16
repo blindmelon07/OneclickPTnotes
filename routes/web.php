@@ -20,3 +20,5 @@ require __DIR__.'/invoices.php';
 require __DIR__.'/staging-forms.php';
 require __DIR__.'/outpatient-forms.php';
 require __DIR__.'/plan-of-care-sheets.php';
+require __DIR__.'/athletes.php';
+require __DIR__.'/tutorial.php';

@@ -1,0 +1,89 @@
+[
+    {
+        "start": 0,
+        "title": "Logging in and the menu",
+        "steps": [
+            "Enter your email and password, then select Log in.",
+            "Use the menu on the left to open each part of the system.",
+            "Open Tutorial at the bottom of the menu to watch this again."
+        ]
+    },
+    {
+        "start": 30,
+        "title": "Adding a patient",
+        "steps": [
+            "Open Patients and select New patient.",
+            "Enter the name and diagnosis, then choose the doctor, insurance, agency and PT Assistant.",
+            "Enter the approved visits and select Create patient."
+        ]
+    },
+    {
+        "start": 59,
+        "title": "Scheduling and documenting a visit",
+        "steps": [
+            "On the patient page, select Schedule visit and choose a date, time and clinic.",
+            "Select Proceed beside the visit.",
+            "Complete the route sheet, including both signatures, and select Next.",
+            "Complete the visit note and select Finish and save."
+        ]
+    },
+    {
+        "start": 115,
+        "title": "Outpatient evaluation forms",
+        "steps": [
+            "Open Outpatient Forms and select New outpatient form.",
+            "Fill in the Initial Evaluation.",
+            "Open the Re-Evaluation and Discharge Summary tabs when you need them. Their starting values come from the evaluation.",
+            "Save, then download the PDF."
+        ]
+    },
+    {
+        "start": 155,
+        "title": "Plan of care sheet",
+        "steps": [
+            "Open Plan of Care and select New plan of care.",
+            "Enter the patient details and payer type.",
+            "Tick each treatment and fill in its blanks.",
+            "Save, then download the one-page PDF."
+        ]
+    },
+    {
+        "start": 189,
+        "title": "Registering an athlete",
+        "steps": [
+            "Open Athletes and select Register athlete.",
+            "Enter their details. Only the name and session rate are required.",
+            "Tick the text reminder box only if they agreed to receive texts.",
+            "Save."
+        ]
+    },
+    {
+        "start": 219,
+        "title": "Using the training board",
+        "steps": [
+            "Open Training Board and select each athlete as they arrive.",
+            "Type the activity and their progress, then select Add note.",
+            "Select Mark paid when they pay.",
+            "Select Finish when they leave."
+        ]
+    },
+    {
+        "start": 257,
+        "title": "Athlete history and payment reminders",
+        "steps": [
+            "Open an athlete to see every visit and progress note.",
+            "Select Mark paid on one session, or Mark all paid.",
+            "Select Send reminder to text them now. Automatic reminders also go out until they pay."
+        ]
+    },
+    {
+        "start": 286,
+        "title": "Creating a weekly invoice",
+        "steps": [
+            "Open Invoices and select New invoice.",
+            "Choose the home health agency and the week.",
+            "Tick the visits to bill, then select Create invoice.",
+            "Download the PDF."
+        ]
+    }
+]

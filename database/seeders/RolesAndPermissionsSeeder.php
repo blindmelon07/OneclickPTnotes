@@ -25,6 +25,7 @@ class RolesAndPermissionsSeeder extends Seeder
         'patients.manage',
         'notes.manage',
         'invoices.manage',
+        'athletes.manage',
     ];
 
     /**
@@ -66,6 +67,7 @@ class RolesAndPermissionsSeeder extends Seeder
         'patients.manage',
         'notes.manage',
         'invoices.manage',
+        'athletes.manage',
     ];
 
     /**
@@ -79,6 +81,7 @@ class RolesAndPermissionsSeeder extends Seeder
         'users.view',
         'users.manage',
         'invoices.manage',
+        'athletes.manage',
     ];
 
     /**
@@ -90,6 +93,7 @@ class RolesAndPermissionsSeeder extends Seeder
         'patients.manage',
         'notes.manage',
         'invoices.manage',
+        'athletes.manage',
         User::RESTRICT_OWN_CASELOAD,
         User::HIDE_DASHBOARD,
         User::HIDE_CALENDAR,

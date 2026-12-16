@@ -2,12 +2,14 @@
 
 namespace App\Actions\Visits;
 
+use App\Actions\Sms\SendSms;
 use App\Models\Visit;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 class SendVisitReminder
 {
+    public function __construct(private SendSms $sendSms) {}
+
     /**
      * Twilio's error code for a recipient who replied STOP. Twilio refuses to
      * deliver to them, so the patient's opt-in is cleared to stop retrying.
@@ -34,16 +36,7 @@ class SendVisitReminder
             return false;
         }
 
-        $sid = config('services.twilio.sid');
-        $from = (string) config('services.twilio.from');
-
-        $response = Http::withBasicAuth($sid, config('services.twilio.token'))
-            ->asForm()
-            ->post("https://api.twilio.com/2010-04-01/Accounts/{$sid}/Messages.json", [
-                'To' => $to,
-                str_starts_with($from, 'MG') ? 'MessagingServiceSid' : 'From' => $from,
-                'Body' => self::message($visit),
-            ]);
+        $response = ($this->sendSms)($to, self::message($visit));
 
         if ($response->successful()) {
             $visit->update(['reminder_sent_at' => now()]);

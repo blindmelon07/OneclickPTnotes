@@ -60,6 +60,17 @@
                     </flux:sidebar.group>
                 @endcan
 
+                @can('athletes.manage')
+                    <flux:sidebar.group :heading="__('Athletes')" class="grid">
+                        <flux:sidebar.item icon="user-group" :href="route('athletes.board')" :current="request()->routeIs('athletes.board')" wire:navigate>
+                            {{ __('Training Board') }}
+                        </flux:sidebar.item>
+                        <flux:sidebar.item icon="trophy" :href="route('athletes.index')" :current="request()->routeIs('athletes.*') && ! request()->routeIs('athletes.board')" wire:navigate>
+                            {{ __('Athletes') }}
+                        </flux:sidebar.item>
+                    </flux:sidebar.group>
+                @endcan
+
                 @can('invoices.manage')
                     <flux:sidebar.group :heading="__('Billing')" class="grid">
                         <flux:sidebar.item icon="document-currency-dollar" :href="route('invoices.index')" :current="request()->routeIs('invoices.*')" wire:navigate>
@@ -78,6 +89,12 @@
             </flux:sidebar.nav>
 
             <flux:spacer />
+
+            <flux:sidebar.nav>
+                <flux:sidebar.item icon="play-circle" :href="route('tutorial')" :current="request()->routeIs('tutorial')" wire:navigate>
+                    {{ __('Tutorial') }}
+                </flux:sidebar.item>
+            </flux:sidebar.nav>
 
             <x-desktop-user-menu class="hidden lg:block" :name="auth()->user()->name" />
         </flux:sidebar>
