@@ -1,5 +1,6 @@
 <?php
 
+use App\Concerns\HasAthleteProfileFields;
 use App\Models\Athlete;
 use App\Models\Coach;
 use Carbon\CarbonImmutable;
@@ -15,7 +16,7 @@ use Livewire\Component;
 use Livewire\WithFileUploads;
 
 new #[Title('Athlete Profile')] class extends Component {
-    use WithFileUploads;
+    use HasAthleteProfileFields, WithFileUploads;
 
     private const NEW_COACH = 'new';
 
@@ -83,14 +84,6 @@ new #[Title('Athlete Profile')] class extends Component {
         ['id' => '', 'name' => '', 'phone' => '', 'email' => ''],
     ];
 
-    /** @var array<string, mixed> Newly chosen files, keyed by the athlete column that stores their path. */
-    public array $uploads = [
-        'id_photo_path' => null,
-        'full_body_photo_path' => null,
-        'action_photo_path' => null,
-        'action_video_path' => null,
-    ];
-
     public function mount(?Athlete $athlete = null): void
     {
         abort_unless(auth()->user()->can('athletes.manage'), 403);
@@ -151,52 +144,14 @@ new #[Title('Athlete Profile')] class extends Component {
     protected function rules(): array
     {
         $text = ['nullable', 'string', 'max:255'];
-        $longText = ['nullable', 'string', 'max:5000'];
         $email = ['nullable', 'email', 'max:255'];
-        $photo = ['nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'max:10240'];
 
         return [
-            'form.filled_out_by' => ['nullable', Rule::in(Athlete::filledOutByOptions())],
+            ...collect($this->athleteProfileRules())->mapWithKeys(fn (array $rules, string $field) => ["form.{$field}" => $rules])->all(),
             'form.first_name' => ['required', 'string', 'max:120'],
             'form.last_name' => ['required', 'string', 'max:120'],
-            'form.phone' => $text,
-            'form.email' => $email,
-            'form.address' => $text,
             'form.date_enrolled' => ['nullable', 'date'],
-            'form.date_of_birth' => ['nullable', 'date', 'before_or_equal:today'],
-            'form.gender' => ['nullable', Rule::in(Athlete::genders())],
-            'form.height_feet' => ['nullable', 'required_with:form.height_inches', 'integer', 'between:1,8'],
-            'form.height_inches' => ['nullable', 'integer', 'between:0,11'],
-            'form.weight_lbs' => ['nullable', 'numeric', 'decimal:0,1', 'between:1,999'],
-            'form.nationality' => $text,
-            'form.occupation' => $text,
-            'form.sport' => $text,
-            'form.team' => $text,
-            'form.position' => $text,
-            'form.school' => $text,
-            'form.athlete_level' => ['nullable', Rule::in(Athlete::levels())],
-            'form.father_name' => $text,
-            'form.father_phone' => $text,
-            'form.father_email' => $email,
-            'form.mother_name' => $text,
-            'form.mother_phone' => $text,
-            'form.mother_email' => $email,
-            'form.guardian_name' => $text,
-            'form.guardian_phone' => $text,
-            'form.emergency_contact_name' => $text,
-            'form.emergency_contact_relationship' => $text,
-            'form.emergency_contact_phone' => $text,
-            'form.emergency_contact_email' => $email,
-            'form.goals' => $longText,
-            'form.short_term_goal' => $longText,
-            'form.long_term_goal' => $longText,
-            'form.target_performance' => $longText,
-            'form.target_competition' => $text,
-            'form.target_competition_date' => ['nullable', 'date'],
-            'form.strengths' => $longText,
-            'form.weaknesses' => $longText,
-            'form.medical_notes' => $longText,
-            'form.current_issues' => $longText,
+            'form.goals' => ['nullable', 'string', 'max:5000'],
             ...collect(Athlete::baselineMeasures())->mapWithKeys(fn (array $measure, string $key) => ["form.baseline_assessment.{$key}" => $text])->all(),
             'form.session_rate' => ['required', 'numeric', 'decimal:0,2', 'min:0', 'max:99999'],
             'form.status' => ['required', Rule::in(Athlete::statuses())],
@@ -209,10 +164,7 @@ new #[Title('Athlete Profile')] class extends Component {
             'coachSlots.*.name' => ['nullable', 'required_if:coachSlots.*.id,'.self::NEW_COACH, 'string', 'max:255'],
             'coachSlots.*.phone' => $text,
             'coachSlots.*.email' => $email,
-            'uploads.id_photo_path' => $photo,
-            'uploads.full_body_photo_path' => $photo,
-            'uploads.action_photo_path' => $photo,
-            'uploads.action_video_path' => ['nullable', 'file', 'mimetypes:video/mp4,video/quicktime,video/webm,video/x-m4v', 'max:102400'],
+            ...$this->athleteUploadRules(),
         ];
     }
 
@@ -227,10 +179,7 @@ new #[Title('Athlete Profile')] class extends Component {
             'coachSlots.*.name' => 'coach name',
             'coachSlots.*.phone' => 'coach phone',
             'coachSlots.*.email' => 'coach email',
-            'uploads.id_photo_path' => 'ID photo',
-            'uploads.full_body_photo_path' => 'full body photo',
-            'uploads.action_photo_path' => 'action photo',
-            'uploads.action_video_path' => 'video',
+            ...$this->athleteUploadAttributes(),
         ];
     }
 
@@ -333,22 +282,6 @@ new #[Title('Athlete Profile')] class extends Component {
                 ->withProperties(['coaches' => Coach::whereKey(array_keys($slots))->pluck('name')->all()])
                 ->log('coaches updated');
         }
-    }
-
-    private function saveUploads(Athlete $athlete): void
-    {
-        $replaced = [];
-
-        foreach (Athlete::MEDIA as $column) {
-            if ($this->uploads[$column] ?? null) {
-                $replaced[] = $athlete->{$column};
-                $athlete->{$column} = $this->uploads[$column]->store("athletes/{$athlete->id}", 'local');
-            }
-        }
-
-        $athlete->save();
-
-        Storage::disk('local')->delete(array_filter($replaced));
     }
 
     public function removeMedia(string $slot): void

@@ -17,6 +17,7 @@ Before planning or editing, find the row whose globs match the file's path and r
 | app/Models/Note.php,app/Models/NoteAddendum.php,resources/views/pages/patients/notes/**,database/migrations/*note_addenda* | .ai/rules/migrations.md |
 | resources/views/pages/⚡calendar.blade.php,app/Models/Visit.php, resources/views/pages/⚡calendar.blade.php,app/Models/User.php | .ai/rules/models.md |
 | app/Models/Note.php,resources/views/pages/patients/notes/**,app/Actions/Notes/**,resources/views/pdf/notes/** | .ai/rules/notes.md |
+| app/Models/Athlete.php,app/Concerns/HasAthleteProfileFields.php,resources/views/pages/athletes/** | .ai/rules/pages-athletes.md |
 | resources/views/pages/patients/⚡show.blade.php, resources/views/pages/patients/** | .ai/rules/pages-patients.md |
 | app/Models/PatientColor.php,resources/views/pages/⚡calendar.blade.php | .ai/rules/pages.md |
 | app/Models/PatientAttachment.php,app/Models/Patient.php,resources/views/pages/patients/⚡show.blade.php,routes/patients.php,database/migrations/*patient_attachments* | .ai/rules/patients-migrations.md |

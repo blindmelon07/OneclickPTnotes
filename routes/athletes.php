@@ -4,6 +4,11 @@ use App\Models\Athlete;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 
+// No login: the athlete opens this from the private link staff send them.
+Route::livewire('athlete-form/{token}', 'pages::athletes.profile-link')
+    ->middleware('throttle:60,1')
+    ->name('athletes.profile-link');
+
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::livewire('athletes', 'pages::athletes.index')->name('athletes.index');
     Route::livewire('athletes/board', 'pages::athletes.board')->name('athletes.board');

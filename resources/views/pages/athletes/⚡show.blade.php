@@ -17,11 +17,32 @@ new #[Title('Athlete')] class extends Component {
     #[Locked]
     public Athlete $athlete;
 
+    /** Shown once, right after it is made; only its hash is stored. */
+    #[Locked]
+    public ?string $newProfileLink = null;
+
     public function mount(Athlete $athlete): void
     {
         abort_unless(auth()->user()->can('athletes.manage'), 403);
 
         $this->athlete = $athlete;
+    }
+
+    public function createProfileLink(): void
+    {
+        abort_unless(auth()->user()->can('athletes.manage'), 403);
+
+        $this->newProfileLink = $this->athlete->createProfileLink();
+    }
+
+    public function turnOffProfileLink(): void
+    {
+        abort_unless(auth()->user()->can('athletes.manage'), 403);
+
+        $this->athlete->turnOffProfileLink();
+        $this->newProfileLink = null;
+
+        Flux::toast(variant: 'success', text: __('The private link is turned off.'));
     }
 
     public function togglePaid(int $visitId): void
@@ -126,6 +147,30 @@ new #[Title('Athlete')] class extends Component {
                 @endif
                 @if ($athlete->payment_reminder_sent_at)
                     <flux:text class="text-sm">{{ __('Last reminder: :date', ['date' => $athlete->payment_reminder_sent_at->timezone($timezone)->format('M j, Y g:i A')]) }}</flux:text>
+                @endif
+            </div>
+
+            <div class="space-y-3 rounded-xl border border-zinc-200 p-4 dark:border-zinc-700">
+                <flux:heading>{{ __('Private link for the athlete') }}</flux:heading>
+                @if ($newProfileLink)
+                    <flux:input :value="$newProfileLink" :label="__('Copy this link and send it to the athlete')" readonly copyable wire:key="{{ $newProfileLink }}" />
+                    <flux:text class="text-sm">{{ __('Copy it now. It will not be shown again. Anyone who has this link can fill out the form, so send it only to the athlete or their parent.') }}</flux:text>
+                @elseif (! $athlete->hasWorkingProfileLink())
+                    <flux:text class="text-sm">{{ __('The athlete can fill out their profile and upload their pictures and video from their phone, without a login.') }}</flux:text>
+                @endif
+                @if ($athlete->hasWorkingProfileLink())
+                    <flux:text class="text-sm">{{ __('Works until :date.', ['date' => $athlete->profile_link_expires_at->timezone($timezone)->format('M j, Y g:i A')]) }}</flux:text>
+                @endif
+                <div class="flex flex-wrap gap-2">
+                    @if ($athlete->hasWorkingProfileLink())
+                        <flux:button size="sm" icon="link" wire:click="createProfileLink" wire:confirm="{{ __('Make a new link? The old link will stop working.') }}">{{ __('Make a new link') }}</flux:button>
+                        <flux:button size="sm" variant="ghost" wire:click="turnOffProfileLink" wire:confirm="{{ __('Turn off this link? The athlete will not be able to use it anymore.') }}">{{ __('Turn off') }}</flux:button>
+                    @else
+                        <flux:button size="sm" icon="link" wire:click="createProfileLink">{{ __('Create link') }}</flux:button>
+                    @endif
+                </div>
+                @if ($athlete->profile_link_submitted_at)
+                    <flux:text class="text-sm">{{ __('Last sent by the athlete: :date', ['date' => $athlete->profile_link_submitted_at->timezone($timezone)->format('M j, Y g:i A')]) }}</flux:text>
                 @endif
             </div>
 

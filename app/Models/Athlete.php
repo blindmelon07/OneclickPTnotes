@@ -88,6 +88,8 @@ class Athlete extends Model
             'session_rate' => 'decimal:2',
             'sms_reminders_opt_in' => 'boolean',
             'payment_reminder_sent_at' => 'datetime',
+            'profile_link_expires_at' => 'datetime',
+            'profile_link_submitted_at' => 'datetime',
         ];
     }
 
@@ -233,6 +235,48 @@ class Athlete extends Model
         $path = $this->{self::MEDIA[$slot]};
 
         return $path ? route('athletes.media', [$this, $slot, 'v' => substr(md5($path), 0, 8)]) : null;
+    }
+
+    /**
+     * Make a private link that lets this athlete fill out their own profile
+     * without a login. Only a hash is stored, so the link can be shown just
+     * once, and making a new one stops the old one working.
+     */
+    public function createProfileLink(): string
+    {
+        $token = Str::random(48);
+
+        $this->forceFill([
+            'profile_link_hash' => hash('sha256', $token),
+            'profile_link_expires_at' => now()->addDays(config('athletes.profile_link_days')),
+        ])->save();
+
+        activity('athlete')->performedOn($this)->log('private profile link created');
+
+        return route('athletes.profile-link', $token);
+    }
+
+    public function turnOffProfileLink(): void
+    {
+        $this->forceFill(['profile_link_hash' => null, 'profile_link_expires_at' => null])->save();
+
+        activity('athlete')->performedOn($this)->log('private profile link turned off');
+    }
+
+    public function hasWorkingProfileLink(): bool
+    {
+        return $this->profile_link_hash !== null && $this->profile_link_expires_at?->isFuture() === true;
+    }
+
+    /**
+     * The athlete a private link belongs to, while it still works.
+     */
+    public static function findByProfileLink(string $token): ?self
+    {
+        return self::query()
+            ->where('profile_link_hash', hash('sha256', $token))
+            ->where('profile_link_expires_at', '>', now())
+            ->first();
     }
 
     /**
