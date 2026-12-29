@@ -340,7 +340,7 @@ new #[Title('Home Health Form')] class extends Component {
                 </div>
                 <flux:input wire:model="data.patient_address" :label="__('Patient address')" class="sm:col-span-2" />
                 <flux:input wire:model="data.patient_phone" :label="__('Patient tel #')" />
-                <flux:input wire:model="data.pta_start_week" :label="__('When to see (week)')" />
+                <x-week-picker wire:model="data.pta_start_week" :label="__('When to see (week)')" />
                 <flux:input wire:model="data.pta_frequency" :label="__('PTA frequency')" />
             </div>
 
@@ -348,7 +348,7 @@ new #[Title('Home Health Form')] class extends Component {
                 <flux:label>{{ __('Visit schedule') }}</flux:label>
                 @foreach ($data['pta_schedule'] as $index => $row)
                     <div class="grid grid-cols-3 gap-3" wire:key="pta-row-{{ $index }}">
-                        <flux:input wire:model="data.pta_schedule.{{ $index }}.week_of" :placeholder="__('Week of')" class="col-span-2" />
+                        <x-week-picker wire:model="data.pta_schedule.{{ $index }}.week_of" :placeholder="__('Week of')" class="col-span-2" />
                         <flux:input wire:model.live.blur="data.pta_schedule.{{ $index }}.visits" type="number" min="0" :placeholder="__('# of visits')" />
                     </div>
                 @endforeach

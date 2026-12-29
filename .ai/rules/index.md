@@ -25,5 +25,6 @@ Before planning or editing, find the row whose globs match the file's path and r
 | resources/views/pages/admin/**,routes/admin.php,app/Providers/AppServiceProvider.php,bootstrap/app.php | .ai/rules/providers.md |
 | resources/views/pages/admin/layout.blade.php,resources/views/pages/settings/layout.blade.php | .ai/rules/settings.md |
 | app/Models/StagingForm.php,resources/views/pages/staging-forms/**,resources/views/pdf/staging-forms/**,routes/staging-forms.php | .ai/rules/staging-forms.md |
+| app/Models/StagingForm.php,resources/views/pages/staging-forms/**,resources/views/components/week-picker.blade.php | .ai/rules/views-components.md |
 | app/Models/Patient.php,app/Models/CoverageOption.php,app/Concerns/HasPatientCategoryFields.php,resources/views/pages/patients/** | .ai/rules/views-pages-patients.md |
 | resources/views/pages/⚡calendar.blade.php | .ai/rules/views-pages.md |

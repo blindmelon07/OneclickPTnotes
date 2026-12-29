@@ -258,3 +258,42 @@ test('a restricted pt assistant can pick a pta but not add one', function () {
         ->call('addPtAssistant')
         ->assertForbidden();
 });
+
+test('the pta weeks are picked from a calendar and print on the pta instructions', function () {
+    $admin = User::factory()->create()->assignRole('admin');
+
+    Livewire::actingAs($admin)
+        ->test('pages::staging-forms.edit')
+        ->assertSeeHtml('x-modelable="value"')
+        ->assertSeeHtml('wire:model="data.pta_start_week"')
+        ->assertSeeHtml('wire:model="data.pta_schedule.0.week_of"')
+        ->assertSeeHtml('wire:model="data.pta_schedule.4.week_of"')
+        ->set('data.agency_name', 'Sunrise Home Health')
+        ->set('data.patient_name', 'Jane Doe')
+        ->set('data.pta_start_week', 'January 3-9, 2027')
+        ->set('data.pta_schedule.0.week_of', 'December 27, 2026 - January 2, 2027')
+        ->call('save')
+        ->assertHasNoErrors();
+
+    $stagingForm = StagingForm::sole();
+
+    expect($stagingForm->formData()['pta_start_week'])->toBe('January 3-9, 2027');
+
+    $this->view('pdf.staging-forms.partials.pta-communication', ['form' => $stagingForm, 'data' => $stagingForm->formData()])
+        ->assertSee('January 3-9, 2027')
+        ->assertSee('December 27, 2026 - January 2, 2027');
+});
+
+test('a week typed on an older form is kept', function () {
+    $admin = User::factory()->create()->assignRole('admin');
+    $data = [...StagingForm::blankData(), 'agency_name' => 'Sunrise', 'patient_name' => 'Jane Doe'];
+    $data['pta_schedule'][0]['week_of'] = 'JAN 3-9, 2027';
+    $stagingForm = StagingForm::factory()->create(['data' => $data]);
+
+    Livewire::actingAs($admin)
+        ->test('pages::staging-forms.edit', ['stagingForm' => $stagingForm])
+        ->call('save')
+        ->assertHasNoErrors();
+
+    expect($stagingForm->fresh()->formData()['pta_schedule'][0]['week_of'])->toBe('JAN 3-9, 2027');
+});
