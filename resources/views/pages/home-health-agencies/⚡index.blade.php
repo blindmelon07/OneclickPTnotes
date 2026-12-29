@@ -18,13 +18,11 @@ new #[Title('Home Health Agencies')] class extends Component {
 
     public string $address = '';
 
-    public string $referred_by = '';
-
     public function create(): void
     {
         abort_unless(auth()->user()->can('patients.manage'), 403);
 
-        $this->reset(['editingId', 'name', 'phone', 'fax', 'address', 'referred_by']);
+        $this->reset(['editingId', 'name', 'phone', 'fax', 'address']);
 
         Flux::modal('hha-form')->show();
     }
@@ -40,7 +38,6 @@ new #[Title('Home Health Agencies')] class extends Component {
         $this->phone = (string) $hha->phone;
         $this->fax = (string) $hha->fax;
         $this->address = (string) $hha->address;
-        $this->referred_by = (string) $hha->referred_by;
 
         Flux::modal('hha-form')->show();
     }
@@ -54,7 +51,6 @@ new #[Title('Home Health Agencies')] class extends Component {
             'phone' => ['nullable', 'string', 'max:255'],
             'fax' => ['nullable', 'string', 'max:255'],
             'address' => ['nullable', 'string', 'max:255'],
-            'referred_by' => ['nullable', 'string', 'max:255'],
         ]);
 
         HomeHealthAgency::updateOrCreate(['id' => $this->editingId], $validated);
@@ -100,7 +96,6 @@ new #[Title('Home Health Agencies')] class extends Component {
         <flux:table.columns>
             <flux:table.column>{{ __('Name') }}</flux:table.column>
             <flux:table.column>{{ __('Phone') }}</flux:table.column>
-            <flux:table.column>{{ __('Referred by') }}</flux:table.column>
             <flux:table.column>{{ __('Patients') }}</flux:table.column>
             <flux:table.column>{{ __('Actions') }}</flux:table.column>
         </flux:table.columns>
@@ -110,7 +105,6 @@ new #[Title('Home Health Agencies')] class extends Component {
                 <flux:table.row :key="$hha->id">
                     <flux:table.cell variant="strong">{{ $hha->name }}</flux:table.cell>
                     <flux:table.cell>{{ $hha->phone }}</flux:table.cell>
-                    <flux:table.cell>{{ $hha->referred_by }}</flux:table.cell>
                     <flux:table.cell>{{ $hha->patients_count }}</flux:table.cell>
                     <flux:table.cell>
                         @can('patients.manage')
@@ -132,7 +126,6 @@ new #[Title('Home Health Agencies')] class extends Component {
             <flux:input wire:model="phone" :label="__('Phone')" />
             <flux:input wire:model="fax" :label="__('Fax')" />
             <flux:input wire:model="address" :label="__('Address')" />
-            <flux:input wire:model="referred_by" :label="__('Referred by')" />
             <div class="flex">
                 <flux:spacer />
                 <flux:button type="submit" variant="primary">{{ __('Save') }}</flux:button>

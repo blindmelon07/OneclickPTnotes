@@ -22,7 +22,6 @@ class HomeHealthAgencyFactory extends Factory
             'phone' => fake()->phoneNumber(),
             'fax' => fake()->phoneNumber(),
             'address' => fake()->address(),
-            'referred_by' => fake()->name(),
         ];
     }
 }

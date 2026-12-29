@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
 
-#[Fillable(['name', 'phone', 'fax', 'address', 'referred_by'])]
+#[Fillable(['name', 'phone', 'fax', 'address'])]
 class HomeHealthAgency extends Model
 {
     /** @use HasFactory<HomeHealthAgencyFactory> */
@@ -27,7 +27,7 @@ class HomeHealthAgency extends Model
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
-            ->logOnly(['name', 'phone', 'fax', 'address', 'referred_by'])
+            ->logOnly(['name', 'phone', 'fax', 'address'])
             ->logOnlyDirty()
             ->dontLogEmptyChanges()
             ->useLogName('home_health_agency');
