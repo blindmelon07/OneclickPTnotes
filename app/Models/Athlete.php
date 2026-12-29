@@ -22,7 +22,7 @@ use Spatie\Activitylog\Support\LogOptions;
  */
 #[Fillable([
     'created_by',
-    'name', 'first_name', 'last_name', 'filled_out_by', 'athlete_number', 'date_enrolled', 'date_of_birth',
+    'name', 'first_name', 'last_name', 'filled_out_by', 'date_enrolled', 'date_of_birth',
     'gender', 'height_inches', 'weight_lbs', 'nationality', 'occupation', 'phone', 'email', 'address', 'sport',
     'team', 'position', 'school', 'athlete_level', 'father_name', 'father_phone', 'father_email', 'mother_name',
     'mother_phone', 'mother_email', 'guardian_name', 'guardian_phone', 'emergency_contact_name',
@@ -50,11 +50,15 @@ class Athlete extends Model
     ];
 
     /**
-     * Keep the full name, which every list sorts and searches on, in step with
-     * the first and last names the form asks for.
+     * Number each new athlete, and keep the full name, which every list sorts
+     * and searches on, in step with the first and last names the form asks for.
      */
     protected static function booted(): void
     {
+        static::creating(function (self $athlete): void {
+            $athlete->athlete_number ??= (int) self::query()->lockForUpdate()->max('athlete_number') + 1;
+        });
+
         static::saving(function (self $athlete): void {
             if ($athlete->isDirty(['first_name', 'last_name'])) {
                 $athlete->name = Str::squish("{$athlete->first_name} {$athlete->last_name}");
@@ -77,6 +81,7 @@ class Athlete extends Model
             'date_of_birth' => 'date',
             'date_enrolled' => 'date',
             'target_competition_date' => 'date',
+            'athlete_number' => 'integer',
             'height_inches' => 'integer',
             'weight_lbs' => 'decimal:1',
             'baseline_assessment' => 'array',

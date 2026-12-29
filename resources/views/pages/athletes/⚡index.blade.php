@@ -64,6 +64,7 @@ new #[Title('Athletes')] class extends Component {
             ->withCasts(['visits_max_checked_in_at' => 'datetime'])
             ->when($this->search, fn ($query) => $query->where(function ($query) {
                 $query->where('name', 'like', "%{$this->search}%")
+                    ->orWhere('athlete_number', ltrim($this->search, '# 0'))
                     ->orWhere('sport', 'like', "%{$this->search}%")
                     ->orWhere('team', 'like', "%{$this->search}%")
                     ->orWhereHas('coaches', fn ($query) => $query->where('coaches.name', 'like', "%{$this->search}%"));
@@ -74,6 +75,7 @@ new #[Title('Athletes')] class extends Component {
             ->when($this->sortBy === 'coach', fn ($query) => $query
                 ->orderByRaw('first_coach is null')
                 ->orderBy('first_coach', $direction))
+            ->when($this->sortBy === 'number', fn ($query) => $query->orderBy('athlete_number', $direction))
             ->when(in_array($this->sortBy, ['sport', 'team'], true), fn ($query) => $query
                 ->orderByRaw("{$this->sortBy} is null")
                 ->orderBy($this->sortBy, $direction))
@@ -105,7 +107,7 @@ new #[Title('Athletes')] class extends Component {
     </div>
 
     <div class="mb-4 flex flex-wrap items-end gap-3">
-        <flux:input wire:model.live.debounce.300ms="search" icon="magnifying-glass" :placeholder="__('Search name, coach, sport or team')" class="max-w-64" />
+        <flux:input wire:model.live.debounce.300ms="search" icon="magnifying-glass" :placeholder="__('Search name, #, coach, sport or team')" class="max-w-64" />
         <div class="w-44">
             <flux:select wire:model.live="filter" :aria-label="__('Show')">
                 <flux:select.option value="active">{{ __('Active') }}</flux:select.option>
@@ -131,6 +133,7 @@ new #[Title('Athletes')] class extends Component {
 
     <flux:table :paginate="$this->athletes">
         <flux:table.columns>
+            <flux:table.column sortable :sorted="$sortBy === 'number'" :direction="$sortDirection" wire:click="sort('number')">{{ __('#') }}</flux:table.column>
             <flux:table.column sortable :sorted="$sortBy === 'name'" :direction="$sortDirection" wire:click="sort('name')">{{ __('Name') }}</flux:table.column>
             <flux:table.column sortable :sorted="$sortBy === 'coach'" :direction="$sortDirection" wire:click="sort('coach')">{{ __('Coach') }}</flux:table.column>
             <flux:table.column sortable :sorted="$sortBy === 'sport'" :direction="$sortDirection" wire:click="sort('sport')">{{ __('Sport') }}</flux:table.column>
@@ -143,6 +146,7 @@ new #[Title('Athletes')] class extends Component {
         <flux:table.rows>
             @forelse ($this->athletes as $athlete)
                 <flux:table.row :key="$athlete->id">
+                    <flux:table.cell>{{ $athlete->athlete_number }}</flux:table.cell>
                     <flux:table.cell variant="strong">
                         <flux:link :href="route('athletes.show', $athlete)" wire:navigate>{{ $athlete->name }}</flux:link>
                     </flux:table.cell>
@@ -161,7 +165,7 @@ new #[Title('Athletes')] class extends Component {
                 </flux:table.row>
             @empty
                 <flux:table.row>
-                    <flux:table.cell colspan="7">{{ __('No athletes found.') }}</flux:table.cell>
+                    <flux:table.cell colspan="8">{{ __('No athletes found.') }}</flux:table.cell>
                 </flux:table.row>
             @endforelse
         </flux:table.rows>

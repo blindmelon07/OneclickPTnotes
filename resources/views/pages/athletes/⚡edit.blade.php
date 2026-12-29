@@ -32,7 +32,6 @@ new #[Title('Athlete Profile')] class extends Component {
         'phone' => '',
         'email' => '',
         'address' => '',
-        'athlete_number' => '',
         'date_enrolled' => '',
         'date_of_birth' => '',
         'gender' => '',
@@ -163,7 +162,6 @@ new #[Title('Athlete Profile')] class extends Component {
             'form.phone' => $text,
             'form.email' => $email,
             'form.address' => $text,
-            'form.athlete_number' => $text,
             'form.date_enrolled' => ['nullable', 'date'],
             'form.date_of_birth' => ['nullable', 'date', 'before_or_equal:today'],
             'form.gender' => ['nullable', Rule::in(Athlete::genders())],
@@ -296,7 +294,7 @@ new #[Title('Athlete Profile')] class extends Component {
             $this->saveCoaches($athlete);
 
             return $athlete;
-        });
+        }, attempts: 3);
 
         $this->saveUploads($athlete);
 
@@ -393,7 +391,7 @@ new #[Title('Athlete Profile')] class extends Component {
                 <flux:input wire:model="form.phone" type="tel" :label="__('Tel')" />
                 <flux:input wire:model="form.email" type="email" :label="__('Email')" class="sm:col-span-2" />
                 <flux:input wire:model="form.address" :label="__('Address')" class="sm:col-span-3" />
-                <flux:input wire:model="form.athlete_number" :label="__('Athlete #')" />
+                <flux:input :value="$athlete?->athlete_number" :label="__('Athlete #')" :placeholder="__('Given when you save')" disabled />
                 <flux:input wire:model="form.date_enrolled" type="date" :label="__('Date enrolled')" />
             </div>
         </div>
