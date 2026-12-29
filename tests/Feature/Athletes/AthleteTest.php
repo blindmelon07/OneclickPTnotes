@@ -40,7 +40,8 @@ test('staff can open every athlete page', function () {
 test('staff register an athlete', function () {
     Livewire::actingAs($this->staff)
         ->test('pages::athletes.edit')
-        ->set('form.name', 'Jordan Lee')
+        ->set('form.first_name', 'Jordan')
+        ->set('form.last_name', 'Lee')
         ->set('form.sport', 'Track')
         ->set('form.session_rate', '50')
         ->set('form.sms_reminders_opt_in', true)
@@ -64,7 +65,7 @@ test('registration needs a name and a valid rate', function () {
         ->set('form.session_rate', '-5')
         ->set('form.email', 'nope')
         ->call('save')
-        ->assertHasErrors(['form.name' => 'required', 'form.session_rate' => 'min', 'form.email' => 'email']);
+        ->assertHasErrors(['form.first_name' => 'required', 'form.last_name' => 'required', 'form.session_rate' => 'min', 'form.email' => 'email']);
 
     expect(Athlete::count())->toBe(0);
 });
@@ -75,7 +76,8 @@ test('editing an athlete keeps the price of past sessions', function () {
 
     Livewire::actingAs($this->staff)
         ->test('pages::athletes.edit', ['athlete' => $athlete])
-        ->assertSet('form.name', $athlete->name)
+        ->assertSet('form.first_name', $athlete->first_name)
+        ->set('form.last_name', 'Lee')
         ->set('form.session_rate', '75')
         ->call('save')
         ->assertHasNoErrors();

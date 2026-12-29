@@ -80,7 +80,7 @@ new #[Title('Training Board')] class extends Component {
     {
         return AthleteVisit::query()
             ->onBoard()
-            ->with(['athlete' => fn ($query) => $query->withBalance(), 'clinic'])
+            ->with(['athlete' => fn ($query) => $query->withBalance()->with('coaches'), 'clinic'])
             ->when($this->clinicId !== '', fn ($query) => $query->where('clinic_id', $this->clinicId))
             ->oldest('checked_in_at')
             ->oldest('id')
@@ -97,6 +97,7 @@ new #[Title('Training Board')] class extends Component {
     {
         return Athlete::query()
             ->where('status', Athlete::STATUS_ACTIVE)
+            ->with('coaches')
             ->whereDoesntHave('visits', fn ($query) => $query->onBoard())
             ->when($this->search, fn ($query) => $query->where('name', 'like', "%{$this->search}%"))
             ->orderBy('name')
@@ -151,15 +152,15 @@ new #[Title('Training Board')] class extends Component {
                     >
                         <span class="min-w-0">
                             <span class="block truncate font-medium">{{ $athlete->name }}</span>
-                            <span class="block truncate text-xs text-zinc-500">{{ $athlete->sport }}</span>
+                            <span class="block truncate text-xs text-zinc-500">{{ collect([$athlete->sport, $athlete->coachNames()])->filter()->implode(' · ') }}</span>
                         </span>
                         <flux:icon.plus variant="mini" />
                     </button>
                 @empty
                     <flux:text class="text-sm">{{ __('No other athletes found.') }}</flux:text>
-                    <flux:link :href="route('athletes.create')" wire:navigate class="text-sm">{{ __('Register an athlete') }}</flux:link>
                 @endforelse
             </div>
+            <flux:button icon="plus" :href="route('athletes.create')" wire:navigate class="w-full">{{ __('Register new athlete') }}</flux:button>
         </div>
 
         <div class="grid items-start gap-4 md:grid-cols-2 2xl:grid-cols-3">
@@ -167,12 +168,15 @@ new #[Title('Training Board')] class extends Component {
                 @php($owedBefore = (float) $session->athlete->balance - ($session->paid_at ? 0 : (float) $session->amount))
                 <div wire:key="session-{{ $session->id }}" class="space-y-4 rounded-xl border border-zinc-200 p-4 dark:border-zinc-700">
                     <div class="flex items-start justify-between gap-2">
-                        <div class="min-w-0">
+                        @if ($photo = $session->athlete->mediaUrl('id-photo'))
+                            <img src="{{ $photo }}" alt="" class="size-12 shrink-0 rounded-full object-cover" />
+                        @endif
+                        <div class="min-w-0 flex-1">
                             <flux:heading size="lg">
                                 <flux:link :href="route('athletes.show', $session->athlete)" variant="ghost" wire:navigate>{{ $session->athlete->name }}</flux:link>
                             </flux:heading>
                             <flux:text class="text-sm">
-                                {{ collect([$session->athlete->sport, __('in at :time', ['time' => $session->checked_in_at->timezone($timezone)->format('g:i A')]), $session->clinic?->name])->filter()->implode(' · ') }}
+                                {{ collect([$session->athlete->sport, $session->athlete->coachNames(), __('in at :time', ['time' => $session->checked_in_at->timezone($timezone)->format('g:i A')]), $session->clinic?->name])->filter()->implode(' · ') }}
                             </flux:text>
                         </div>
                         @if ($session->isFree())

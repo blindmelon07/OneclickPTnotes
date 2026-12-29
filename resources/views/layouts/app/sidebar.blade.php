@@ -65,8 +65,11 @@
                         <flux:sidebar.item icon="user-group" :href="route('athletes.board')" :current="request()->routeIs('athletes.board')" wire:navigate>
                             {{ __('Training Board') }}
                         </flux:sidebar.item>
-                        <flux:sidebar.item icon="trophy" :href="route('athletes.index')" :current="request()->routeIs('athletes.*') && ! request()->routeIs('athletes.board')" wire:navigate>
+                        <flux:sidebar.item icon="trophy" :href="route('athletes.index')" :current="request()->routeIs('athletes.*') && ! request()->routeIs('athletes.board', 'athletes.coaches')" wire:navigate>
                             {{ __('Athletes') }}
+                        </flux:sidebar.item>
+                        <flux:sidebar.item icon="megaphone" :href="route('athletes.coaches')" :current="request()->routeIs('athletes.coaches')" wire:navigate>
+                            {{ __('Coaches') }}
                         </flux:sidebar.item>
                     </flux:sidebar.group>
                 @endcan

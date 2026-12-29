@@ -88,17 +88,21 @@ new #[Title('Athlete')] class extends Component {
 
 <section class="w-full">
     @php($timezone = config('athletes.timezone'))
+    @php($contact = fn (?string ...$parts) => collect($parts)->filter()->implode("\n"))
 
     <div class="relative mb-6 w-full">
         <div class="flex flex-wrap items-center justify-between gap-3">
-            <div>
+            @if ($photo = $athlete->mediaUrl('id-photo'))
+                <img src="{{ $photo }}" alt="{{ $athlete->name }}" class="size-20 shrink-0 rounded-xl object-cover" />
+            @endif
+            <div class="flex-1">
                 <div class="flex items-center gap-2">
                     <flux:heading size="xl" level="1">{{ $athlete->name }}</flux:heading>
                     @if ($athlete->status === Athlete::STATUS_INACTIVE)
                         <flux:badge size="sm">{{ __('Inactive') }}</flux:badge>
                     @endif
                 </div>
-                <flux:subheading size="lg">{{ collect([$athlete->sport, $athlete->position, $athlete->team])->filter()->implode(' · ') }}</flux:subheading>
+                <flux:subheading size="lg">{{ collect([$athlete->sport, $athlete->position, $athlete->team, $athlete->athlete_level])->filter()->implode(' · ') }}</flux:subheading>
             </div>
             <flux:button icon="pencil-square" :href="route('athletes.edit', $athlete)" wire:navigate>{{ __('Edit') }}</flux:button>
         </div>
@@ -127,14 +131,24 @@ new #[Title('Athlete')] class extends Component {
 
             <dl class="space-y-3 rounded-xl border border-zinc-200 p-4 text-sm dark:border-zinc-700">
                 @foreach ([
-                    'Date of birth' => $athlete->date_of_birth?->format('M j, Y'),
+                    'Athlete #' => $athlete->athlete_number,
+                    'Date enrolled' => $athlete->date_enrolled?->format('M j, Y'),
+                    'Filled out by' => $athlete->filled_out_by,
+                    'Birthday' => $athlete->date_of_birth ? $athlete->date_of_birth->format('M j, Y').' ('.__('age :age', ['age' => $athlete->date_of_birth->age]).')' : null,
+                    'Gender' => $athlete->gender,
+                    'Height' => $athlete->height_inches ? intdiv($athlete->height_inches, 12).' ft '.($athlete->height_inches % 12).' in' : null,
+                    'Weight' => $athlete->weight_lbs ? (float) $athlete->weight_lbs.' lbs' : null,
+                    'Nationality' => $athlete->nationality,
+                    'Occupation' => $athlete->occupation,
                     'Phone' => $athlete->phone,
                     'Email' => $athlete->email,
                     'Address' => $athlete->address,
-                    'Parent / guardian' => collect([$athlete->guardian_name, $athlete->guardian_phone])->filter()->implode(', '),
-                    'Emergency contact' => collect([$athlete->emergency_contact_name, $athlete->emergency_contact_phone])->filter()->implode(', '),
-                    'Injuries, conditions and allergies' => $athlete->medical_notes,
-                    'Training goals' => $athlete->goals,
+                    'School / university' => $athlete->school,
+                    ...$athlete->coaches->values()->mapWithKeys(fn ($coach, $index) => ['Coach '.($index + 1) => $contact($coach->name, $coach->phone, $coach->email)]),
+                    'Father' => $contact($athlete->father_name, $athlete->father_phone, $athlete->father_email),
+                    'Mother' => $contact($athlete->mother_name, $athlete->mother_phone, $athlete->mother_email),
+                    'Guardian' => $contact($athlete->guardian_name, $athlete->guardian_phone),
+                    'Emergency contact' => $contact($athlete->emergency_contact_name, $athlete->emergency_contact_relationship, $athlete->emergency_contact_phone, $athlete->emergency_contact_email),
                 ] as $label => $value)
                     @if (filled($value))
                         <div>
@@ -147,6 +161,74 @@ new #[Title('Athlete')] class extends Component {
         </div>
 
         <div class="space-y-4">
+            @php($goals = array_filter([
+                'Short term goal (1-3 months)' => $athlete->short_term_goal,
+                'Long term goal (6-12 months)' => $athlete->long_term_goal,
+                'Target performance' => $athlete->target_performance,
+                'Training goals' => $athlete->goals,
+                'Strengths' => $athlete->strengths,
+                'Weaknesses' => $athlete->weaknesses,
+                'Medical, surgery and injury history' => $athlete->medical_notes,
+                'Existing pain, tightness and issues' => $athlete->current_issues,
+            ], 'filled'))
+            @if ($athlete->target_competition || $athlete->target_competition_date)
+                <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-zinc-200 p-4 dark:border-zinc-700">
+                    <div>
+                        <flux:text class="text-sm">{{ __('Target competition / race') }}</flux:text>
+                        <div class="font-medium">{{ collect([$athlete->target_competition, $athlete->target_competition_date?->format('M j, Y')])->filter()->implode(' · ') }}</div>
+                    </div>
+                    @if ($countdown = Athlete::countdownTo($athlete->target_competition_date?->toDateString()))
+                        <flux:badge color="red">{{ $countdown }}</flux:badge>
+                    @endif
+                </div>
+            @endif
+
+            @if ($goals)
+                <dl class="grid gap-4 rounded-xl border border-zinc-200 p-4 text-sm sm:grid-cols-2 dark:border-zinc-700">
+                    @foreach ($goals as $label => $value)
+                        <div>
+                            <dt class="text-zinc-500">{{ __($label) }}</dt>
+                            <dd class="whitespace-pre-line break-words">{{ $value }}</dd>
+                        </div>
+                    @endforeach
+                </dl>
+            @endif
+
+            @if ($athlete->bmi() || $athlete->baseline_assessment)
+                <div class="space-y-3 rounded-xl border border-zinc-200 p-4 dark:border-zinc-700">
+                    <flux:heading>{{ __('Baseline physical assessment') }}</flux:heading>
+                    <dl class="grid gap-3 text-sm sm:grid-cols-2">
+                        @if ($athlete->bmi())
+                            <div>
+                                <dt class="text-zinc-500">{{ __('BMI') }}</dt>
+                                <dd>{{ $athlete->bmi() }}</dd>
+                            </div>
+                        @endif
+                        @foreach (Athlete::baselineMeasures() as $key => $measure)
+                            @if (filled($athlete->baseline_assessment[$key] ?? null))
+                                <div>
+                                    <dt class="text-zinc-500">{{ __($measure['label']) }} ({{ __($measure['measure']) }})</dt>
+                                    <dd class="break-words">{{ $athlete->baseline_assessment[$key] }}</dd>
+                                </div>
+                            @endif
+                        @endforeach
+                    </dl>
+                </div>
+            @endif
+
+            @if ($athlete->full_body_photo_path || $athlete->action_photo_path || $athlete->action_video_path)
+                <div class="flex flex-wrap gap-4 rounded-xl border border-zinc-200 p-4 dark:border-zinc-700">
+                    @foreach (['full-body-photo' => __('Full body'), 'action-photo' => __('Action pose')] as $slot => $label)
+                        @if ($url = $athlete->mediaUrl($slot))
+                            <a href="{{ $url }}" target="_blank"><img src="{{ $url }}" alt="{{ $label }}" class="max-h-48 rounded-lg" /></a>
+                        @endif
+                    @endforeach
+                    @if ($url = $athlete->mediaUrl('action-video'))
+                        <video src="{{ $url }}" controls preload="metadata" class="max-h-48 rounded-lg"></video>
+                    @endif
+                </div>
+            @endif
+
             <flux:heading size="lg">{{ __('Visits (:count)', ['count' => $this->visits->total()]) }}</flux:heading>
             @forelse ($this->visits as $visit)
                 @php($start = $visit->checked_in_at->timezone($timezone))

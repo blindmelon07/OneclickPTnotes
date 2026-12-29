@@ -9,8 +9,10 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
 
@@ -19,9 +21,16 @@ use Spatie\Activitylog\Support\LogOptions;
  * Patient: athletes have no clinical notes, insurance or agency.
  */
 #[Fillable([
-    'created_by', 'name', 'date_of_birth', 'phone', 'email', 'address', 'sport', 'team', 'position',
-    'guardian_name', 'guardian_phone', 'emergency_contact_name', 'emergency_contact_phone',
-    'medical_notes', 'goals', 'session_rate', 'status', 'sms_reminders_opt_in', 'payment_reminder_sent_at',
+    'created_by',
+    'name', 'first_name', 'last_name', 'filled_out_by', 'athlete_number', 'date_enrolled', 'date_of_birth',
+    'gender', 'height_inches', 'weight_lbs', 'nationality', 'occupation', 'phone', 'email', 'address', 'sport',
+    'team', 'position', 'school', 'athlete_level', 'father_name', 'father_phone', 'father_email', 'mother_name',
+    'mother_phone', 'mother_email', 'guardian_name', 'guardian_phone', 'emergency_contact_name',
+    'emergency_contact_relationship', 'emergency_contact_phone', 'emergency_contact_email', 'medical_notes',
+    'current_issues', 'strengths', 'weaknesses', 'goals', 'short_term_goal', 'long_term_goal',
+    'target_performance', 'target_competition', 'target_competition_date', 'baseline_assessment', 'id_photo_path',
+    'full_body_photo_path', 'action_photo_path', 'action_video_path', 'session_rate', 'status',
+    'sms_reminders_opt_in', 'payment_reminder_sent_at',
 ])]
 class Athlete extends Model
 {
@@ -32,6 +41,31 @@ class Athlete extends Model
 
     public const STATUS_INACTIVE = 'inactive';
 
+    /** Upload slots on the profile, keyed by URL name, with the column holding each file's path. */
+    public const MEDIA = [
+        'id-photo' => 'id_photo_path',
+        'full-body-photo' => 'full_body_photo_path',
+        'action-photo' => 'action_photo_path',
+        'action-video' => 'action_video_path',
+    ];
+
+    /**
+     * Keep the full name, which every list sorts and searches on, in step with
+     * the first and last names the form asks for.
+     */
+    protected static function booted(): void
+    {
+        static::saving(function (self $athlete): void {
+            if ($athlete->isDirty(['first_name', 'last_name'])) {
+                $athlete->name = Str::squish("{$athlete->first_name} {$athlete->last_name}");
+            } elseif ($athlete->isDirty('name')) {
+                $name = Str::squish($athlete->name);
+                $athlete->first_name = str_contains($name, ' ') ? Str::beforeLast($name, ' ') : $name;
+                $athlete->last_name = str_contains($name, ' ') ? Str::afterLast($name, ' ') : null;
+            }
+        });
+    }
+
     /**
      * Get the attributes that should be cast.
      *
@@ -41,6 +75,11 @@ class Athlete extends Model
     {
         return [
             'date_of_birth' => 'date',
+            'date_enrolled' => 'date',
+            'target_competition_date' => 'date',
+            'height_inches' => 'integer',
+            'weight_lbs' => 'decimal:1',
+            'baseline_assessment' => 'array',
             'session_rate' => 'decimal:2',
             'sms_reminders_opt_in' => 'boolean',
             'payment_reminder_sent_at' => 'datetime',
@@ -64,11 +103,131 @@ class Athlete extends Model
     }
 
     /**
+     * Up to two coaches, in the order they were entered.
+     *
+     * @return BelongsToMany<Coach, $this>
+     */
+    public function coaches(): BelongsToMany
+    {
+        return $this->belongsToMany(Coach::class)->withPivot('slot')->orderByPivot('slot');
+    }
+
+    public function coachNames(): ?string
+    {
+        return $this->coaches->isEmpty() ? null : __('Coach :name', ['name' => $this->coaches->pluck('name')->implode(', ')]);
+    }
+
+    /**
      * @return array<int, string>
      */
     public static function statuses(): array
     {
         return [self::STATUS_ACTIVE, self::STATUS_INACTIVE];
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public static function levels(): array
+    {
+        return [
+            'Age Grouper', 'Weekend Warrior', 'Club', 'Collegiate Varsity', 'High School Varsity', 'Tournament',
+            'Elite Amateur', 'Competitive Amateur', 'Semi Pro', 'Professional', 'Recreational Athlete', 'Masters Athlete',
+        ];
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public static function genders(): array
+    {
+        return ['Male', 'Female'];
+    }
+
+    /**
+     * Who can fill out the profile.
+     *
+     * @return array<int, string>
+     */
+    public static function filledOutByOptions(): array
+    {
+        return ['Athlete', 'Coach'];
+    }
+
+    /**
+     * The baseline physical assessment, each with how it is measured. BMI is
+     * not listed because it is worked out from height and weight.
+     *
+     * @return array<string, array{label: string, measure: string}>
+     */
+    public static function baselineMeasures(): array
+    {
+        return [
+            'body_fat' => ['label' => 'Body fat', 'measure' => '%'],
+            'lean_mass' => ['label' => 'Lean mass', 'measure' => 'lbs'],
+            'fat_mass' => ['label' => 'Fat mass', 'measure' => 'lbs'],
+            'resting_heart_rate' => ['label' => 'Resting heart rate', 'measure' => 'BPM'],
+            'blood_pressure' => ['label' => 'Blood pressure', 'measure' => 'mmHg'],
+            'resting_respiratory_rate' => ['label' => 'Resting respiratory rate', 'measure' => 'Breaths/min'],
+            'resting_metabolic_rate' => ['label' => 'Resting metabolic rate', 'measure' => 'kcal/day'],
+            'vo2_max' => ['label' => 'VO₂max', 'measure' => 'mL/kg/min'],
+            'range_of_motion' => ['label' => 'Range of motion', 'measure' => 'Degrees'],
+            'muscle_strength' => ['label' => 'Muscle strength', 'measure' => 'Dynamometry or standardized testing'],
+            'grip_strength_right' => ['label' => 'Grip strength', 'measure' => 'Right'],
+            'grip_strength_left' => ['label' => 'Grip strength', 'measure' => 'Left'],
+            'muscle_flexibility' => ['label' => 'Muscle flexibility', 'measure' => 'Degrees or distance'],
+            'balance' => ['label' => 'Balance', 'measure' => 'Single-leg stance'],
+            'functional_movement' => ['label' => 'Functional movement', 'measure' => 'Movement quality'],
+            'postural_assessment' => ['label' => 'Postural assessment', 'measure' => 'Anterior, posterior and lateral'],
+            'gait_assessment' => ['label' => 'Gait assessment', 'measure' => 'Walking and running mechanics'],
+            'limb_asymmetry' => ['label' => 'Limb asymmetry', 'measure' => 'Right vs. left difference'],
+            'previous_injury_deficits' => ['label' => 'Previous injury deficits', 'measure' => 'Objective measurements'],
+        ];
+    }
+
+    /**
+     * Body mass index from inches and pounds, or null until both are known.
+     */
+    public static function calculateBmi(float $heightInches, float $weightLbs): ?float
+    {
+        return $heightInches > 0 && $weightLbs > 0
+            ? round(703 * $weightLbs / $heightInches ** 2, 1)
+            : null;
+    }
+
+    public function bmi(): ?float
+    {
+        return self::calculateBmi((float) $this->height_inches, (float) $this->weight_lbs);
+    }
+
+    /**
+     * How long until a competition date, counted in clinic days.
+     */
+    public static function countdownTo(?string $date): ?string
+    {
+        if (blank($date)) {
+            return null;
+        }
+
+        $timezone = config('athletes.timezone');
+        $days = (int) CarbonImmutable::now($timezone)->startOfDay()->diffInDays(CarbonImmutable::parse($date, $timezone)->startOfDay());
+
+        return match (true) {
+            $days > 0 => trans_choice('{1} :count day to go|[2,*] :count days to go', $days),
+            $days === 0 => __('Today'),
+            default => __('Date has passed'),
+        };
+    }
+
+    /**
+     * Link to an uploaded photo or video. The version changes with the file, so
+     * a replaced photo is never shown from the browser's cache.
+     */
+    public function mediaUrl(string $slot): ?string
+    {
+        $path = $this->{self::MEDIA[$slot]};
+
+        return $path ? route('athletes.media', [$this, $slot, 'v' => substr(md5($path), 0, 8)]) : null;
     }
 
     /**
@@ -116,12 +275,12 @@ class Athlete extends Model
     }
 
     /**
-     * Where payment texts go: a minor's guardian when there is one, else the athlete.
+     * Where payment texts go: a minor's guardian or parent when there is one, else the athlete.
      */
     public function reminderPhone(): ?string
     {
         return $this->isMinor()
-            ? ($this->guardian_phone ?: $this->phone)
+            ? ($this->guardian_phone ?: $this->father_phone ?: $this->mother_phone ?: $this->phone)
             : ($this->phone ?: $this->guardian_phone);
     }
 
@@ -147,9 +306,16 @@ class Athlete extends Model
     {
         return LogOptions::defaults()
             ->logOnly([
-                'name', 'date_of_birth', 'phone', 'email', 'address', 'sport', 'team', 'position',
-                'guardian_name', 'guardian_phone', 'emergency_contact_name', 'emergency_contact_phone',
-                'medical_notes', 'goals', 'session_rate', 'status', 'sms_reminders_opt_in', 'payment_reminder_sent_at',
+                'name', 'first_name', 'last_name', 'filled_out_by', 'athlete_number', 'date_enrolled',
+                'date_of_birth', 'gender', 'height_inches', 'weight_lbs', 'nationality', 'occupation', 'phone',
+                'email', 'address', 'sport', 'team', 'position', 'school', 'athlete_level', 'father_name',
+                'father_phone', 'father_email', 'mother_name', 'mother_phone', 'mother_email', 'guardian_name',
+                'guardian_phone', 'emergency_contact_name', 'emergency_contact_relationship',
+                'emergency_contact_phone', 'emergency_contact_email', 'medical_notes', 'current_issues',
+                'strengths', 'weaknesses', 'goals', 'short_term_goal', 'long_term_goal', 'target_performance',
+                'target_competition', 'target_competition_date', 'baseline_assessment', 'id_photo_path',
+                'full_body_photo_path', 'action_photo_path', 'action_video_path', 'session_rate', 'status',
+                'sms_reminders_opt_in', 'payment_reminder_sent_at',
             ])
             ->logOnlyDirty()
             ->dontLogEmptyChanges()
