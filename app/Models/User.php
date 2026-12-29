@@ -42,6 +42,8 @@ class User extends Authenticatable implements PasskeyUser
     /** @use HasFactory<UserFactory> */
     use HasFactory, HasRoles, LogsActivity, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
 
+    public const ROLE_PT = 'PT';
+
     public const ROLE_PT_ASSISTANT = 'PT Assistant';
 
     /**
@@ -110,7 +112,19 @@ class User extends Authenticatable implements PasskeyUser
     }
 
     /**
-     * The admin who personally performs each patient's first and last visit.
+     * Users who can be a patient's assigned PT. Admins are included because
+     * the practice's own PT runs the admin account.
+     *
+     * @param  Builder<User>  $query
+     */
+    #[Scope]
+    protected function physicalTherapists(Builder $query): void
+    {
+        $query->whereHas('roles', fn (Builder $roles) => $roles->whereIn('name', [self::ROLE_PT, 'admin']));
+    }
+
+    /**
+     * Who performs the first and last visit when a patient has no assigned PT.
      * The longest-standing admin account, so the choice is stable as staff
      * accounts come and go.
      */

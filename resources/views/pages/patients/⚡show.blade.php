@@ -88,7 +88,7 @@ new #[Title('Patient')] class extends Component {
         $this->fill(array_filter($patient->only([
             'name', 'care_setting', 'address', 'phone', 'diagnosis', 'doctor_id', 'insurance_company_id',
             'home_health_agency_id', 'clinic_id', 'coverage_type', 'coverage_option_id',
-            'pt_assistant_id', 'approved_visits', 'cert_period', 'pt_freq', 'pta_visits', 'status',
+            'physical_therapist_id', 'pt_assistant_id', 'approved_visits', 'cert_period', 'pt_freq', 'pta_visits', 'status',
         ]), fn (mixed $value) => $value !== null));
 
         $this->visitClinicId = $patient->clinic_id;
@@ -101,7 +101,7 @@ new #[Title('Patient')] class extends Component {
     }
 
     /**
-     * The assistant's share follows the approved count — the admin takes the
+     * The assistant's share follows the approved count — the PT takes the
      * evaluation and the discharge, so 7 approved leaves the assistant 5. The
      * field stays editable for a case that splits differently.
      */
@@ -148,11 +148,11 @@ new #[Title('Patient')] class extends Component {
             'status' => ['required', 'in:'.implode(',', Patient::statuses())],
         ], attributes: $this->categoryAttributeNames());
 
-        if (auth()->user()->isRestrictedToAssignedPatients()) {
-            unset($validated['pt_assistant_id']);
-        }
+        $validated = $this->withoutOtherCategoryDetails($validated);
 
-        $validated = $this->withoutOutpatientDetailsForHomeHealth($validated);
+        if (auth()->user()->isRestrictedToAssignedPatients()) {
+            unset($validated['pt_assistant_id'], $validated['physical_therapist_id']);
+        }
 
         // Untouched text fields arrive as '' — store them as null so an empty
         // column stays empty rather than becoming a blank string.
@@ -371,6 +371,9 @@ new #[Title('Patient')] class extends Component {
                         <div><dt class="text-zinc-500">{{ __('Insurance') }}</dt><dd>{{ $patient->insuranceCompany?->name ?: '—' }}</dd></div>
                         <div><dt class="text-zinc-500">{{ __('HHA') }}</dt><dd>{{ $patient->homeHealthAgency?->name ?: '—' }}</dd></div>
                     @endif
+                    @unless ($patient->isOutpatient())
+                        <div><dt class="text-zinc-500">{{ __('PT') }}</dt><dd>{{ $patient->physicalTherapist?->name ?: '—' }}</dd></div>
+                    @endunless
                     <div>
                         <dt class="text-zinc-500">{{ __('PT Assistant') }}</dt>
                         <dd class="flex flex-wrap items-center gap-2">
@@ -432,7 +435,7 @@ new #[Title('Patient')] class extends Component {
                 @endif
 
                 <flux:text class="mt-3 text-xs">
-                    {{ __('The first and last visit are performed by the admin; the rest by the assigned PT Assistant.') }}
+                    {{ __('The first and last visit go to the assigned PT, or to the admin if there is none; the rest go to the PT Assistant.') }}
                 </flux:text>
             </div>
 
@@ -573,6 +576,15 @@ new #[Title('Patient')] class extends Component {
             </flux:select>
 
             @unless (auth()->user()->isRestrictedToAssignedPatients())
+                @if ($care_setting === Patient::CARE_SETTING_HOME_HEALTH)
+                    <flux:select wire:key="physical-therapist" wire:model="physical_therapist_id" :label="__('PT')">
+                        <flux:select.option value="">{{ __('Select PT') }}</flux:select.option>
+                        @foreach ($this->physicalTherapists as $physicalTherapist)
+                            <flux:select.option :value="$physicalTherapist->id">{{ $physicalTherapist->name }}</flux:select.option>
+                        @endforeach
+                    </flux:select>
+                @endif
+
                 <flux:select wire:model.live="pt_assistant_id" :label="__('PT Assistant')">
                     <flux:select.option value="">{{ __('Select PT Assistant') }}</flux:select.option>
                     @foreach ($this->ptAssistants as $ptAssistant)
@@ -586,7 +598,7 @@ new #[Title('Patient')] class extends Component {
                 wire:model="pta_visits"
                 type="number"
                 :label="__('Total visits assigned to PTA')"
-                :description="__('Filled in from the approved total — the admin takes the evaluation and the discharge.')"
+                :description="__('Filled in from the approved total — the PT takes the evaluation and the discharge.')"
             />
             <flux:input wire:model="cert_period" :label="__('Cert period')" />
             <flux:input wire:model="date_referred" type="date" :label="__('Date referred')" />

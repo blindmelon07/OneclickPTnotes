@@ -7,6 +7,7 @@ use App\Models\CoverageOption;
 use App\Models\HomeHealthAgency;
 use App\Models\InsuranceCompany;
 use App\Models\Patient;
+use App\Models\User;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
@@ -23,6 +24,8 @@ trait HasPatientCategoryFields
     public ?int $home_health_agency_id = null;
 
     public ?int $insurance_company_id = null;
+
+    public ?int $physical_therapist_id = null;
 
     public ?int $clinic_id = null;
 
@@ -81,6 +84,7 @@ trait HasPatientCategoryFields
             'care_setting' => ['required', Rule::in(array_keys(Patient::careSettingLabels()))],
             'home_health_agency_id' => ['nullable', 'exists:home_health_agencies,id'],
             'insurance_company_id' => ['nullable', 'exists:insurance_companies,id'],
+            'physical_therapist_id' => ['nullable', 'exists:users,id'],
             'clinic_id' => ['nullable', 'exists:clinics,id'],
             'coverage_type' => [
                 Rule::requiredIf($this->care_setting === Patient::CARE_SETTING_OUTPATIENT),
@@ -106,18 +110,21 @@ trait HasPatientCategoryFields
     }
 
     /**
-     * Home health patients carry no outpatient details, so they never turn up
-     * under a clinic or coverage filter.
+     * Drop what the other category's form hides: home health patients never
+     * turn up under a clinic or coverage filter, and an outpatient's visits
+     * never go to a PT nobody can see is assigned.
      *
      * @param  array<string, mixed>  $validated
      * @return array<string, mixed>
      */
-    protected function withoutOutpatientDetailsForHomeHealth(array $validated): array
+    protected function withoutOtherCategoryDetails(array $validated): array
     {
         if ($validated['care_setting'] === Patient::CARE_SETTING_HOME_HEALTH) {
             $validated['clinic_id'] = null;
             $validated['coverage_type'] = null;
             $validated['coverage_option_id'] = null;
+        } else {
+            $validated['physical_therapist_id'] = null;
         }
 
         return $validated;
@@ -148,6 +155,15 @@ trait HasPatientCategoryFields
     public function homeHealthAgencies(): Collection
     {
         return HomeHealthAgency::orderBy('name')->get();
+    }
+
+    /**
+     * @return Collection<int, User>
+     */
+    #[Computed]
+    public function physicalTherapists(): Collection
+    {
+        return User::physicalTherapists()->orderBy('name')->get();
     }
 
     /**

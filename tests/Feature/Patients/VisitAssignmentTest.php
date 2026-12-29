@@ -1,9 +1,11 @@
 <?php
 
+use App\Models\CoverageOption;
 use App\Models\Patient;
 use App\Models\User;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Livewire\Livewire;
+use Spatie\Permission\Models\Role;
 
 beforeEach(function () {
     $this->seed(RolesAndPermissionsSeeder::class);
@@ -143,4 +145,100 @@ test('each upcoming visit is numbered within the course', function () {
     }
 
     expect(array_values($component->get('visitNumbers')))->toBe([1, 2, 3]);
+});
+
+test('a home health patient is given both a pt and a pt assistant', function () {
+    $admin = User::factory()->create()->assignRole('admin');
+    $pt = User::factory()->create()->assignRole('PT');
+    $ptAssistant = User::factory()->create()->assignRole('PT Assistant');
+    $biller = User::factory()->create()->assignRole('Biller');
+
+    $component = Livewire::actingAs($admin)
+        ->test('pages::patients.index')
+        ->assertDontSee('Select PT</option>', false)
+        ->set('name', 'Bryan')
+        ->set('care_setting', Patient::CARE_SETTING_HOME_HEALTH)
+        ->assertSee('Select PT</option>', false);
+
+    expect($component->get('physicalTherapists')->modelKeys())->toEqualCanonicalizing([$admin->id, $pt->id]);
+
+    $component
+        ->set('physical_therapist_id', $pt->id)
+        ->set('pt_assistant_id', $ptAssistant->id)
+        ->call('createPatient')
+        ->assertHasNoErrors();
+
+    $patient = Patient::sole();
+
+    expect($patient->physical_therapist_id)->toBe($pt->id);
+    expect($patient->pt_assistant_id)->toBe($ptAssistant->id);
+
+    $this->actingAs($admin)
+        ->get(route('patients.index'))
+        ->assertSee("PT: {$pt->name}")
+        ->assertSee("PTA: {$ptAssistant->name}");
+});
+
+test('the assigned pt takes the first and last visit instead of the admin', function () {
+    User::factory()->create()->assignRole('admin');
+    $pt = User::factory()->create()->assignRole('PT');
+    $ptAssistant = User::factory()->create()->assignRole('PT Assistant');
+    $patient = Patient::factory()->create([
+        'approved_visits' => 3,
+        'physical_therapist_id' => $pt->id,
+        'pt_assistant_id' => $ptAssistant->id,
+    ]);
+
+    expect($patient->therapistForVisitNumber(1)->id)->toBe($pt->id);
+    expect($patient->therapistForVisitNumber(2)->id)->toBe($ptAssistant->id);
+    expect($patient->therapistForVisitNumber(3)->id)->toBe($pt->id);
+});
+
+test('moving a patient to outpatient clears the pt but keeps the pt assistant', function () {
+    $admin = User::factory()->create()->assignRole('admin');
+    $ptAssistant = User::factory()->create()->assignRole('PT Assistant');
+    $patient = Patient::factory()->create([
+        'physical_therapist_id' => $admin->id,
+        'pt_assistant_id' => $ptAssistant->id,
+    ]);
+
+    Livewire::actingAs($admin)
+        ->test('pages::patients.show', ['patient' => $patient])
+        ->assertSet('physical_therapist_id', $admin->id)
+        ->set('care_setting', Patient::CARE_SETTING_OUTPATIENT)
+        ->set('coverage_type', CoverageOption::TYPE_MEDICARE)
+        ->call('updatePatient')
+        ->assertHasNoErrors();
+
+    expect($patient->fresh()->physical_therapist_id)->toBeNull();
+    expect($patient->fresh()->pt_assistant_id)->toBe($ptAssistant->id);
+});
+
+test('a restricted pt assistant cannot change the assigned pt', function () {
+    $pt = User::factory()->create()->assignRole('PT');
+    $ptAssistant = User::factory()->create()->assignRole('PT Assistant');
+    $patient = Patient::factory()->create(['physical_therapist_id' => $pt->id, 'pt_assistant_id' => $ptAssistant->id]);
+
+    Livewire::actingAs($ptAssistant)
+        ->test('pages::patients.show', ['patient' => $patient])
+        ->set('physical_therapist_id', $ptAssistant->id)
+        ->call('updatePatient')
+        ->assertHasNoErrors();
+
+    expect($patient->fresh()->physical_therapist_id)->toBe($pt->id);
+});
+
+test('a pt limited to their own caseload sees the patients they are the pt for', function () {
+    Role::findByName('PT')->givePermissionTo(User::RESTRICT_OWN_CASELOAD);
+    $pt = User::factory()->create()->assignRole('PT');
+    $mine = Patient::factory()->create(['physical_therapist_id' => $pt->id]);
+    $theirs = Patient::factory()->create();
+
+    $this->actingAs($pt)
+        ->get(route('patients.index'))
+        ->assertSee($mine->name)
+        ->assertDontSee($theirs->name);
+
+    $this->get(route('patients.show', $mine))->assertOk();
+    $this->get(route('patients.show', $theirs))->assertForbidden();
 });

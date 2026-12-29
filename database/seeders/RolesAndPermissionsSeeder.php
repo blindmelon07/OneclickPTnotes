@@ -85,6 +85,18 @@ class RolesAndPermissionsSeeder extends Seeder
     ];
 
     /**
+     * PT: evaluates, discharges and invoices like a PT Assistant, but sees every patient.
+     *
+     * @var array<int, string>
+     */
+    protected array $ptPermissions = [
+        'patients.manage',
+        'notes.manage',
+        'invoices.manage',
+        'athletes.manage',
+    ];
+
+    /**
      * PT Assistant: same clinical access as Staff/Biller, needed to view and document patient visits.
      *
      * @var array<int, string>
@@ -127,6 +139,9 @@ class RolesAndPermissionsSeeder extends Seeder
 
         $officeManager = Role::firstOrCreate(['name' => 'Office Manager']);
         $officeManager->syncPermissions($this->officeManagerPermissions);
+
+        $pt = Role::firstOrCreate(['name' => 'PT']);
+        $pt->syncPermissions($this->ptPermissions);
 
         $ptAssistant = Role::firstOrCreate(['name' => 'PT Assistant']);
         $ptAssistant->syncPermissions($this->ptAssistantPermissions);

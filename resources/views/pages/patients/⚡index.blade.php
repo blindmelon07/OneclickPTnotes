@@ -105,7 +105,7 @@ new #[Title('Patients')] class extends Component {
             $validated['pt_assistant_id'] = auth()->id();
         }
 
-        $validated = $this->withoutOutpatientDetailsForHomeHealth($validated);
+        $validated = $this->withoutOtherCategoryDetails($validated);
 
         // An agency picked before switching to outpatient is hidden by then.
         if ($validated['care_setting'] === Patient::CARE_SETTING_OUTPATIENT) {
@@ -119,7 +119,7 @@ new #[Title('Patients')] class extends Component {
 
         $patient = Patient::create($validated);
 
-        $this->reset(['name', 'care_setting', 'phone', 'diagnosis', 'doctor_id', 'insurance_company_id', 'home_health_agency_id', 'clinic_id', 'coverage_type', 'coverage_option_id', 'pt_assistant_id', 'approved_visits']);
+        $this->reset(['name', 'care_setting', 'phone', 'diagnosis', 'doctor_id', 'insurance_company_id', 'home_health_agency_id', 'clinic_id', 'coverage_type', 'coverage_option_id', 'physical_therapist_id', 'pt_assistant_id', 'approved_visits']);
         $this->status = Patient::STATUS_ACTIVE;
 
         Flux::modal('create-patient')->close();
@@ -159,7 +159,7 @@ new #[Title('Patients')] class extends Component {
     {
         return Patient::query()
             ->visibleTo(auth()->user())
-            ->with(['homeHealthAgency', 'ptAssistant', 'clinic', 'coverageOption'])
+            ->with(['homeHealthAgency', 'physicalTherapist', 'ptAssistant', 'clinic', 'coverageOption'])
             ->when($this->search, fn ($query) => $query->where('name', 'like', "%{$this->search}%"))
             ->when($this->careSettingFilter, fn ($query) => $query->where('care_setting', $this->careSettingFilter))
             ->when($this->agencyFilter, fn ($query) => $query->where('home_health_agency_id', $this->agencyFilter))
@@ -243,7 +243,7 @@ new #[Title('Patients')] class extends Component {
             <flux:table.column>{{ __('Category') }}</flux:table.column>
             <flux:table.column>{{ __('Diagnosis') }}</flux:table.column>
             <flux:table.column>{{ __('HHA / Coverage') }}</flux:table.column>
-            <flux:table.column>{{ __('PT Assistant') }}</flux:table.column>
+            <flux:table.column>{{ __('PT / PT Assistant') }}</flux:table.column>
             <flux:table.column>{{ __('Status') }}</flux:table.column>
         </flux:table.columns>
 
@@ -261,7 +261,17 @@ new #[Title('Patients')] class extends Component {
                     </flux:table.cell>
                     <flux:table.cell>{{ $patient->diagnosis }}</flux:table.cell>
                     <flux:table.cell>{{ ($patient->isOutpatient() ? $patient->coverageLabel() : $patient->homeHealthAgency?->name) ?? '—' }}</flux:table.cell>
-                    <flux:table.cell>{{ $patient->ptAssistant?->name ?: '—' }}</flux:table.cell>
+                    <flux:table.cell>
+                        @if ($patient->physicalTherapist)
+                            <div>{{ __('PT: :name', ['name' => $patient->physicalTherapist->name]) }}</div>
+                        @endif
+                        @if ($patient->ptAssistant)
+                            <div>{{ __('PTA: :name', ['name' => $patient->ptAssistant->name]) }}</div>
+                        @endif
+                        @if (! $patient->physicalTherapist && ! $patient->ptAssistant)
+                            —
+                        @endif
+                    </flux:table.cell>
                     <flux:table.cell>
                         <flux:badge :color="$patient->statusColor()" size="sm">{{ $patient->statusLabel() }}</flux:badge>
                     </flux:table.cell>
@@ -288,6 +298,15 @@ new #[Title('Patients')] class extends Component {
                 @endforeach
             </flux:select>
 
+            @if ($care_setting === Patient::CARE_SETTING_HOME_HEALTH)
+                <flux:select wire:key="physical-therapist" wire:model="physical_therapist_id" :label="__('PT')">
+                    <flux:select.option value="">{{ __('Select PT') }}</flux:select.option>
+                    @foreach ($this->physicalTherapists as $physicalTherapist)
+                        <flux:select.option :value="$physicalTherapist->id">{{ $physicalTherapist->name }}</flux:select.option>
+                    @endforeach
+                </flux:select>
+            @endif
+
             <flux:select wire:model.live="pt_assistant_id" :label="__('PT Assistant')">
                 <flux:select.option value="">{{ __('Select PT Assistant') }}</flux:select.option>
                 @foreach ($this->ptAssistants as $ptAssistant)
@@ -300,7 +319,7 @@ new #[Title('Patients')] class extends Component {
                 type="number"
                 min="1"
                 :label="$care_setting === Patient::CARE_SETTING_OUTPATIENT ? __('Total approved visits') : __('Total Approved visits by HHA')"
-                :description="__('The first and last visit are performed by the admin; the rest by the assigned PT Assistant.')"
+                :description="__('The first and last visit go to the assigned PT, or to the admin if there is none; the rest go to the PT Assistant.')"
             />
 
             <flux:select wire:model.live="status" :label="__('Status')">

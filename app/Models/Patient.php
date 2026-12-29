@@ -26,6 +26,7 @@ use Spatie\Activitylog\Support\LogOptions;
     'clinic_id',
     'coverage_type',
     'coverage_option_id',
+    'physical_therapist_id',
     'pt_assistant_id',
     'approved_visits',
     'cert_period',
@@ -155,6 +156,16 @@ class Patient extends Model
     }
 
     /**
+     * The PT responsible for a home health patient's evaluation and discharge.
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function physicalTherapist(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'physical_therapist_id');
+    }
+
+    /**
      * @return BelongsTo<User, $this>
      */
     public function ptAssistant(): BelongsTo
@@ -164,7 +175,7 @@ class Patient extends Model
 
     /**
      * Limit the roster to what the given user is allowed to see — their own
-     * caseload for a PT Assistant, everything for everyone else.
+     * caseload for a restricted role, everything for everyone else.
      *
      * @param  Builder<Patient>  $query
      */
@@ -173,7 +184,9 @@ class Patient extends Model
     {
         $query->when(
             $user->isRestrictedToAssignedPatients(),
-            fn (Builder $query) => $query->where('pt_assistant_id', $user->id),
+            fn (Builder $query) => $query->where(fn (Builder $query) => $query
+                ->where('pt_assistant_id', $user->id)
+                ->orWhere('physical_therapist_id', $user->id)),
         );
     }
 
@@ -183,7 +196,8 @@ class Patient extends Model
     public function isVisibleTo(User $user): bool
     {
         return ! $user->isRestrictedToAssignedPatients()
-            || $this->pt_assistant_id === $user->id;
+            || $this->pt_assistant_id === $user->id
+            || $this->physical_therapist_id === $user->id;
     }
 
     /**
@@ -221,28 +235,28 @@ class Patient extends Model
     }
 
     /**
-     * How many visits of a course the supervising admin performs personally —
+     * How many visits of a course the PT performs personally —
      * the first (evaluation) and the last (discharge). See
      * `therapistForVisitNumber()`, which is what actually assigns them.
      */
-    public const ADMIN_VISITS_PER_COURSE = 2;
+    public const PT_VISITS_PER_COURSE = 2;
 
     /**
-     * The PT Assistant's share of an approved course: everything the admin does
+     * The PT Assistant's share of an approved course: everything the PT does
      * not take off the top. A course of 7 leaves the assistant 5.
      */
     public static function ptaVisitsForApprovedVisits(?int $approvedVisits): ?int
     {
         return $approvedVisits === null
             ? null
-            : max(0, $approvedVisits - self::ADMIN_VISITS_PER_COURSE);
+            : max(0, $approvedVisits - self::PT_VISITS_PER_COURSE);
     }
 
     /**
-     * Who performs a given visit: the admin takes the first and the last visit
-     * of the course personally, the assigned PT Assistant takes everything in
-     * between. `approved_visits` is what makes a visit "the last" one, so with
-     * no count set only the first visit falls to the admin.
+     * Who performs a given visit: the assigned PT (the admin when there is
+     * none) takes the first and the last visit of the course, the assigned PT
+     * Assistant takes everything in between. `approved_visits` is what makes a visit "the last" one, so with
+     * no count set only the first visit falls to the PT.
      */
     public function therapistForVisitNumber(int $sequence): ?User
     {
@@ -250,7 +264,7 @@ class Patient extends Model
         $isFinalVisit = $this->approved_visits !== null && $sequence === (int) $this->approved_visits;
 
         return $isFirstVisit || $isFinalVisit
-            ? User::supervisingAdmin()
+            ? $this->physicalTherapist ?? User::supervisingAdmin()
             : $this->ptAssistant;
     }
 
@@ -333,7 +347,7 @@ class Patient extends Model
         return LogOptions::defaults()
             ->logOnly([
                 'name', 'care_setting', 'address', 'phone', 'sms_reminders_opt_in', 'diagnosis', 'doctor_id', 'insurance_company_id',
-                'home_health_agency_id', 'clinic_id', 'coverage_type', 'coverage_option_id', 'pt_assistant_id', 'approved_visits', 'cert_period', 'date_referred',
+                'home_health_agency_id', 'clinic_id', 'coverage_type', 'coverage_option_id', 'physical_therapist_id', 'pt_assistant_id', 'approved_visits', 'cert_period', 'date_referred',
                 'date_of_ie', 'date_of_re', 'date_of_re_not_applicable', 'date_of_dc', 'pt_freq', 'pta_visits', 'status',
             ])
             ->logOnlyDirty()
