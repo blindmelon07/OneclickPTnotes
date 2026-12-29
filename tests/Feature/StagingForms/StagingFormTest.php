@@ -195,3 +195,66 @@ test('the pages are labelled home health forms', function () {
         ->assertSee('New home health form')
         ->assertDontSee('Staging Form');
 });
+
+test('the pta is picked from the pt assistants', function () {
+    $admin = User::factory()->create()->assignRole('admin');
+    $ptAssistant = User::factory()->create(['name' => 'Maria Santos'])->assignRole(User::ROLE_PT_ASSISTANT);
+    $biller = User::factory()->create(['name' => 'Bill Biller'])->assignRole('Biller');
+
+    Livewire::actingAs($admin)
+        ->test('pages::staging-forms.edit')
+        ->assertSeeHtml('value="Maria Santos"')
+        ->assertDontSeeHtml('value="Bill Biller"')
+        ->set('data.agency_name', 'Sunrise Home Health')
+        ->set('data.patient_name', 'Jane Doe')
+        ->set('data.pta_name', $ptAssistant->name)
+        ->call('save')
+        ->assertHasNoErrors();
+
+    expect(StagingForm::sole()->formData()['pta_name'])->toBe('Maria Santos');
+});
+
+test('a pta missing from the list can be added on the form', function () {
+    $admin = User::factory()->create()->assignRole('admin');
+
+    Livewire::actingAs($admin)
+        ->test('pages::staging-forms.edit')
+        ->set('data.agency_name', 'Sunrise Home Health')
+        ->set('data.patient_name', 'Jane Doe')
+        ->set('new_pt_assistant', 'Maria Santos')
+        ->call('addPtAssistant')
+        ->assertSet('data.pta_name', 'Maria Santos')
+        ->set('new_pt_assistant', 'Juan Cruz')
+        ->call('save')
+        ->assertHasNoErrors();
+
+    expect(StagingForm::sole()->formData()['pta_name'])->toBe('Juan Cruz');
+    expect(User::havingRole(User::ROLE_PT_ASSISTANT)->count())->toBe(2);
+});
+
+test('a pta name typed on an older form is kept', function () {
+    $admin = User::factory()->create()->assignRole('admin');
+    $stagingForm = StagingForm::factory()->create([
+        'data' => [...StagingForm::blankData(), 'agency_name' => 'Sunrise', 'patient_name' => 'Jane Doe', 'pta_name' => 'Old Typed Name'],
+    ]);
+
+    Livewire::actingAs($admin)
+        ->test('pages::staging-forms.edit', ['stagingForm' => $stagingForm])
+        ->assertSeeHtml('value="Old Typed Name"')
+        ->call('save')
+        ->assertHasNoErrors();
+
+    expect($stagingForm->fresh()->formData()['pta_name'])->toBe('Old Typed Name');
+});
+
+test('a restricted pt assistant can pick a pta but not add one', function () {
+    $ptAssistant = User::factory()->create()->assignRole(User::ROLE_PT_ASSISTANT);
+
+    Livewire::actingAs($ptAssistant)
+        ->test('pages::staging-forms.edit')
+        ->assertSee($ptAssistant->name)
+        ->assertDontSee('Not on the list?')
+        ->set('new_pt_assistant', 'Maria Santos')
+        ->call('addPtAssistant')
+        ->assertForbidden();
+});

@@ -20,6 +20,8 @@ use Livewire\Attributes\Computed;
  */
 trait HasPatientCategoryFields
 {
+    use AddsPtAssistants;
+
     public string $care_setting = '';
 
     public ?int $home_health_agency_id = null;
@@ -29,8 +31,6 @@ trait HasPatientCategoryFields
     public ?int $physical_therapist_id = null;
 
     public ?int $pt_assistant_id = null;
-
-    public string $new_pt_assistant = '';
 
     public ?int $clinic_id = null;
 
@@ -80,30 +80,9 @@ trait HasPatientCategoryFields
         }
     }
 
-    /**
-     * Add the typed name as a PT Assistant without a login, and select them.
-     */
-    public function addPtAssistant(): void
+    protected function selectPtAssistant(User $ptAssistant): void
     {
-        abort_unless(auth()->user()->can('patients.manage'), 403);
-        abort_if(auth()->user()->isRestrictedToAssignedPatients(), 403);
-
-        $this->validate(
-            ['new_pt_assistant' => ['required', 'string', 'max:255']],
-            attributes: ['new_pt_assistant' => __('name')],
-        );
-
-        $this->pt_assistant_id = User::findOrAddPtAssistant($this->new_pt_assistant)->id;
-        $this->new_pt_assistant = '';
-
-        unset($this->ptAssistants);
-    }
-
-    protected function addPendingPtAssistant(): void
-    {
-        if (trim($this->new_pt_assistant) !== '') {
-            $this->addPtAssistant();
-        }
+        $this->pt_assistant_id = $ptAssistant->id;
     }
 
     /**
@@ -196,15 +175,6 @@ trait HasPatientCategoryFields
     public function physicalTherapists(): Collection
     {
         return User::physicalTherapists()->orderBy('name')->get();
-    }
-
-    /**
-     * @return Collection<int, User>
-     */
-    #[Computed]
-    public function ptAssistants(): Collection
-    {
-        return User::havingRole(User::ROLE_PT_ASSISTANT)->orderBy('name')->get();
     }
 
     /**

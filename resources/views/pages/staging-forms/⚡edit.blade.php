@@ -1,12 +1,16 @@
 <?php
 
+use App\Concerns\AddsPtAssistants;
 use App\Models\StagingForm;
+use App\Models\User;
 use Flux\Flux;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
 new #[Title('Home Health Form')] class extends Component {
+    use AddsPtAssistants;
+
     public ?StagingForm $stagingForm = null;
 
     /** @var array<string, mixed> */
@@ -96,9 +100,19 @@ new #[Title('Home Health Form')] class extends Component {
         ];
     }
 
+    /**
+     * The form keeps the name itself, as printed on the PTA instructions.
+     */
+    protected function selectPtAssistant(User $ptAssistant): void
+    {
+        $this->data['pta_name'] = $ptAssistant->name;
+    }
+
     public function save(): void
     {
         abort_unless(auth()->user()->can('notes.manage'), 403);
+
+        $this->addPendingPtAssistant();
 
         $this->validate();
 
@@ -310,7 +324,20 @@ new #[Title('Home Health Form')] class extends Component {
         <div class="{{ $section }}">
             <flux:heading size="lg">{{ __('PTA instructions') }}</flux:heading>
             <div class="grid gap-4 sm:grid-cols-3">
-                <flux:input wire:model="data.pta_name" :label="__('PTA name')" />
+                <div class="space-y-2">
+                    <flux:select wire:model="data.pta_name" :label="__('PTA name')">
+                        <flux:select.option value="">{{ __('Select PT Assistant') }}</flux:select.option>
+                        @if (filled($data['pta_name']) && ! $this->ptAssistants->contains('name', $data['pta_name']))
+                            <flux:select.option :value="$data['pta_name']">{{ $data['pta_name'] }}</flux:select.option>
+                        @endif
+                        @foreach ($this->ptAssistants as $ptAssistant)
+                            <flux:select.option :value="$ptAssistant->name">{{ $ptAssistant->name }}</flux:select.option>
+                        @endforeach
+                    </flux:select>
+                    @if ($this->canAddPtAssistants())
+                        @include('partials.add-pt-assistant')
+                    @endif
+                </div>
                 <flux:input wire:model="data.patient_address" :label="__('Patient address')" class="sm:col-span-2" />
                 <flux:input wire:model="data.patient_phone" :label="__('Patient tel #')" />
                 <flux:input wire:model="data.pta_start_week" :label="__('When to see (week)')" />
