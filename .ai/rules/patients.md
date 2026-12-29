@@ -22,3 +22,6 @@ The two can never both be set: `updatedDateOfReNotApplicable()` clears the date 
 The admin performs the evaluation and the discharge personally, so a course of 7 approved visits leaves the PT Assistant 5. `Patient::ptaVisitsForApprovedVisits()` is that arithmetic (`max(0, approved - ADMIN_VISITS_PER_COURSE)`, null in / null out) and must stay in step with `therapistForVisitNumber()`, which is what actually hands out visit 1 and the final visit — change one and change the other.
 
 It fills `pta_visits` in two places: `updatedApprovedVisits()` on `⚡show.blade.php` (hence `wire:model.live` on that input) and `createPatient()` on `⚡index.blade.php`, where there is no PTA input at all. The field stays editable afterwards for a course that splits differently; only a later change to the approved total overwrites it.
+
+## care_setting is required, but never clears an existing agency
+`patients.care_setting` (home_health / outpatient) comes from `Patient::careSettingLabels()` and is required on both patient forms. Null only means a patient from before categories existed. Creating an outpatient drops the agency, but editing an existing patient to outpatient must keep `home_health_agency_id`: invoice eligibility reads it from the patient, so clearing it would make their past unbilled visits impossible to invoice.

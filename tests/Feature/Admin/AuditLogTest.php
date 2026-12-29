@@ -35,6 +35,7 @@ test('creating a patient is recorded in the audit log', function () {
     Livewire::actingAs($admin)
         ->test('pages::patients.index')
         ->set('name', 'Audit Patient')
+        ->set('care_setting', Patient::CARE_SETTING_HOME_HEALTH)
         ->call('createPatient');
 
     $patient = Patient::where('name', 'Audit Patient')->sole();

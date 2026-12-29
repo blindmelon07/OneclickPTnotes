@@ -24,6 +24,8 @@ new #[Title('Patient')] class extends Component {
 
     public string $name = '';
 
+    public string $care_setting = '';
+
     public string $address = '';
 
     public string $phone = '';
@@ -92,7 +94,7 @@ new #[Title('Patient')] class extends Component {
         // Columns left empty stay null in the database, but the string-typed
         // properties below cannot take null — drop them and keep the '' default.
         $this->fill(array_filter($patient->only([
-            'name', 'address', 'phone', 'diagnosis', 'doctor_id', 'insurance_company_id',
+            'name', 'care_setting', 'address', 'phone', 'diagnosis', 'doctor_id', 'insurance_company_id',
             'home_health_agency_id', 'pt_assistant_id', 'approved_visits', 'cert_period', 'pt_freq', 'pta_visits', 'status',
         ]), fn (mixed $value) => $value !== null));
 
@@ -131,6 +133,7 @@ new #[Title('Patient')] class extends Component {
 
         $validated = $this->validate([
             'name' => ['required', 'string', 'max:255'],
+            'care_setting' => ['required', 'in:'.implode(',', array_keys(Patient::careSettingLabels()))],
             'address' => ['nullable', 'string', 'max:255'],
             'phone' => ['nullable', 'string', 'max:255'],
             'sms_reminders_opt_in' => ['boolean'],
@@ -149,7 +152,7 @@ new #[Title('Patient')] class extends Component {
             'pt_freq' => ['nullable', 'string', 'max:255'],
             'pta_visits' => ['nullable', 'integer', 'min:0'],
             'status' => ['required', 'in:'.implode(',', Patient::statuses())],
-        ]);
+        ], attributes: ['care_setting' => __('category')]);
 
         if (auth()->user()->isRestrictedToAssignedPatients()) {
             unset($validated['pt_assistant_id']);
@@ -356,6 +359,9 @@ new #[Title('Patient')] class extends Component {
         <div>
             <flux:heading size="xl" level="1">{{ $patient->name }}</flux:heading>
             <flux:badge :color="$patient->statusColor()" size="sm" class="mt-2">{{ $patient->statusLabel() }}</flux:badge>
+            @if ($patient->careSettingLabel())
+                <flux:badge size="sm" class="mt-2">{{ $patient->careSettingLabel() }}</flux:badge>
+            @endif
         </div>
 
         <div class="flex items-center gap-2">
@@ -571,6 +577,13 @@ new #[Title('Patient')] class extends Component {
             <flux:heading size="lg">{{ __('Edit patient') }}</flux:heading>
 
             <flux:input wire:model="name" :label="__('Name')" required />
+
+            <flux:radio.group wire:model.live="care_setting" :label="__('Category')" variant="segmented">
+                @foreach (Patient::careSettingLabels() as $careSetting => $careSettingLabel)
+                    <flux:radio :value="$careSetting" :label="__($careSettingLabel)" />
+                @endforeach
+            </flux:radio.group>
+
             <flux:input wire:model="address" :label="__('Address')" />
             <flux:input wire:model="phone" :label="__('Phone')" />
             <flux:field variant="inline">
@@ -605,7 +618,7 @@ new #[Title('Patient')] class extends Component {
                 </flux:select>
             @endunless
 
-            <flux:input wire:model.live="approved_visits" type="number" :label="__('Total Approved visits by HHA')" />
+            <flux:input wire:model.live="approved_visits" type="number" :label="$care_setting === Patient::CARE_SETTING_OUTPATIENT ? __('Total approved visits') : __('Total Approved visits by HHA')" />
             <flux:input
                 wire:model="pta_visits"
                 type="number"

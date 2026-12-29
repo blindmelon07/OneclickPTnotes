@@ -22,6 +22,7 @@ class PatientFactory extends Factory
     {
         return [
             'name' => fake()->name(),
+            'care_setting' => Patient::CARE_SETTING_HOME_HEALTH,
             'address' => fake()->address(),
             'phone' => fake()->phoneNumber(),
             'diagnosis' => fake()->sentence(4),
@@ -36,6 +37,14 @@ class PatientFactory extends Factory
             'pta_visits' => fake()->numberBetween(0, 10),
             'status' => fake()->randomElement(Patient::statuses()),
         ];
+    }
+
+    public function outpatient(): static
+    {
+        return $this->state([
+            'care_setting' => Patient::CARE_SETTING_OUTPATIENT,
+            'home_health_agency_id' => null,
+        ]);
     }
 
     public function active(): static

@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\HomeHealthAgency;
 use App\Models\Note;
 use App\Models\Patient;
 use App\Models\User;
@@ -33,6 +34,7 @@ test('users without patients.manage cannot create a patient', function () {
     Livewire::actingAs($user)
         ->test('pages::patients.index')
         ->set('name', 'Jane Doe')
+        ->set('care_setting', Patient::CARE_SETTING_HOME_HEALTH)
         ->call('createPatient')
         ->assertForbidden();
 
@@ -45,6 +47,7 @@ test('admins can create a patient', function () {
     Livewire::actingAs($admin)
         ->test('pages::patients.index')
         ->set('name', 'Jane Doe')
+        ->set('care_setting', Patient::CARE_SETTING_HOME_HEALTH)
         ->set('status', Patient::STATUS_ACTIVE)
         ->call('createPatient');
 
@@ -141,6 +144,7 @@ test('a patient created by a pt assistant is assigned to them', function () {
     Livewire::actingAs($ptAssistant)
         ->test('pages::patients.index')
         ->set('name', 'Jane Doe')
+        ->set('care_setting', Patient::CARE_SETTING_HOME_HEALTH)
         ->set('status', Patient::STATUS_ACTIVE)
         ->call('createPatient');
 
@@ -186,6 +190,7 @@ test('a patient created through the roster form opens without error', function (
     Livewire::actingAs($admin)
         ->test('pages::patients.index')
         ->set('name', 'Bryan')
+        ->set('care_setting', Patient::CARE_SETTING_HOME_HEALTH)
         ->set('phone', '09673880454')
         ->set('diagnosis', 'pilay ako')
         ->set('approved_visits', 5)
@@ -340,6 +345,7 @@ test('a patient created with an approved total starts with the pta share set', f
     Livewire::actingAs($admin)
         ->test('pages::patients.index')
         ->set('name', 'Jane Doe')
+        ->set('care_setting', Patient::CARE_SETTING_HOME_HEALTH)
         ->set('approved_visits', 7)
         ->set('status', Patient::STATUS_ACTIVE)
         ->call('createPatient')
@@ -463,4 +469,82 @@ test('viewing a patient chart is recorded in the audit log', function () {
 
     expect($activity)->not->toBeNull();
     expect($activity->causer_id)->toBe($user->id);
+});
+
+test('a new patient must be given a category', function () {
+    $admin = User::factory()->create()->assignRole('admin');
+
+    Livewire::actingAs($admin)
+        ->test('pages::patients.index')
+        ->set('name', 'Jane Doe')
+        ->call('createPatient')
+        ->assertHasErrors(['care_setting' => 'required'])
+        ->assertSee('The category field is required.')
+        ->set('care_setting', 'somewhere-else')
+        ->call('createPatient')
+        ->assertHasErrors(['care_setting' => 'in']);
+
+    expect(Patient::count())->toBe(0);
+});
+
+test('an outpatient is created without a home health agency', function () {
+    $admin = User::factory()->create()->assignRole('admin');
+    $agency = HomeHealthAgency::factory()->create();
+
+    Livewire::actingAs($admin)
+        ->test('pages::patients.index')
+        ->set('name', 'Jane Doe')
+        ->assertSee('Select HHA')
+        ->set('home_health_agency_id', $agency->id)
+        ->set('care_setting', Patient::CARE_SETTING_OUTPATIENT)
+        ->assertDontSee('Select HHA')
+        ->call('createPatient')
+        ->assertHasNoErrors();
+
+    $patient = Patient::sole();
+
+    expect($patient->care_setting)->toBe(Patient::CARE_SETTING_OUTPATIENT);
+    expect($patient->home_health_agency_id)->toBeNull();
+});
+
+test('the roster lists everyone and can be narrowed to one category', function () {
+    $admin = User::factory()->create()->assignRole('admin');
+    $homeHealth = Patient::factory()->create();
+    $outpatient = Patient::factory()->outpatient()->create();
+
+    Livewire::actingAs($admin)
+        ->test('pages::patients.index')
+        ->assertSee($homeHealth->name)
+        ->assertSee($outpatient->name)
+        ->set('careSettingFilter', Patient::CARE_SETTING_OUTPATIENT)
+        ->assertSee($outpatient->name)
+        ->assertDontSee($homeHealth->name)
+        ->set('careSettingFilter', Patient::CARE_SETTING_HOME_HEALTH)
+        ->assertSee($homeHealth->name)
+        ->assertDontSee($outpatient->name);
+});
+
+test('changing a patient to outpatient keeps their agency so past visits stay billable', function () {
+    $admin = User::factory()->create()->assignRole('admin');
+    $patient = Patient::factory()->create();
+
+    Livewire::actingAs($admin)
+        ->test('pages::patients.show', ['patient' => $patient])
+        ->assertSet('care_setting', Patient::CARE_SETTING_HOME_HEALTH)
+        ->set('care_setting', Patient::CARE_SETTING_OUTPATIENT)
+        ->call('updatePatient')
+        ->assertHasNoErrors();
+
+    expect($patient->fresh()->care_setting)->toBe(Patient::CARE_SETTING_OUTPATIENT);
+    expect($patient->fresh()->home_health_agency_id)->toBe($patient->home_health_agency_id);
+});
+
+test('a patient without a category can still be opened', function () {
+    $admin = User::factory()->create()->assignRole('admin');
+    $patient = Patient::factory()->create(['care_setting' => null]);
+
+    $this->actingAs($admin)
+        ->get(route('patients.show', $patient))
+        ->assertOk()
+        ->assertSee($patient->name);
 });

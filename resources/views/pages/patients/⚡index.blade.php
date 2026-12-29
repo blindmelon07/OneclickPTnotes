@@ -19,7 +19,11 @@ new #[Title('Patients')] class extends Component {
 
     public string $statusFilter = '';
 
+    public string $careSettingFilter = '';
+
     public string $name = '';
+
+    public string $care_setting = '';
 
     public string $phone = '';
 
@@ -47,12 +51,18 @@ new #[Title('Patients')] class extends Component {
         $this->resetPage();
     }
 
+    public function updatingCareSettingFilter(): void
+    {
+        $this->resetPage();
+    }
+
     public function createPatient(): void
     {
         abort_unless(auth()->user()->can('patients.manage'), 403);
 
         $validated = $this->validate([
             'name' => ['required', 'string', 'max:255'],
+            'care_setting' => ['required', 'in:'.implode(',', array_keys(Patient::careSettingLabels()))],
             'phone' => ['nullable', 'string', 'max:255'],
             'diagnosis' => ['nullable', 'string', 'max:255'],
             'doctor_id' => ['nullable', 'exists:doctors,id'],
@@ -61,10 +71,15 @@ new #[Title('Patients')] class extends Component {
             'pt_assistant_id' => ['nullable', 'exists:users,id'],
             'approved_visits' => ['nullable', 'integer', 'min:1'],
             'status' => ['required', 'in:'.implode(',', Patient::statuses())],
-        ]);
+        ], attributes: ['care_setting' => __('category')]);
 
         if (auth()->user()->isRestrictedToAssignedPatients()) {
             $validated['pt_assistant_id'] = auth()->id();
+        }
+
+        // An agency picked before switching to outpatient is hidden by then.
+        if ($validated['care_setting'] === Patient::CARE_SETTING_OUTPATIENT) {
+            $validated['home_health_agency_id'] = null;
         }
 
         // The assistant's share follows from the approved total; it can be
@@ -73,7 +88,7 @@ new #[Title('Patients')] class extends Component {
 
         $patient = Patient::create($validated);
 
-        $this->reset(['name', 'phone', 'diagnosis', 'doctor_id', 'insurance_company_id', 'home_health_agency_id', 'pt_assistant_id', 'approved_visits']);
+        $this->reset(['name', 'care_setting', 'phone', 'diagnosis', 'doctor_id', 'insurance_company_id', 'home_health_agency_id', 'pt_assistant_id', 'approved_visits']);
         $this->status = Patient::STATUS_ACTIVE;
 
         Flux::modal('create-patient')->close();
@@ -124,6 +139,7 @@ new #[Title('Patients')] class extends Component {
             ->visibleTo(auth()->user())
             ->with(['homeHealthAgency', 'ptAssistant'])
             ->when($this->search, fn ($query) => $query->where('name', 'like', "%{$this->search}%"))
+            ->when($this->careSettingFilter, fn ($query) => $query->where('care_setting', $this->careSettingFilter))
             ->when($this->statusFilter, fn ($query) => $query->where('status', $this->statusFilter))
             ->orderBy('name')
             ->paginate(10);
@@ -139,6 +155,13 @@ new #[Title('Patients')] class extends Component {
 
     <div class="mb-4 flex flex-wrap items-end gap-3">
         <flux:input wire:model.live.debounce.300ms="search" :placeholder="__('Search patients...')" icon="magnifying-glass" class="max-w-xs" />
+
+        <flux:select wire:model.live="careSettingFilter" :placeholder="__('All categories')" class="max-w-48">
+            <flux:select.option value="">{{ __('All categories') }}</flux:select.option>
+            @foreach (Patient::careSettingLabels() as $careSetting => $careSettingLabel)
+                <flux:select.option :value="$careSetting">{{ __($careSettingLabel) }}</flux:select.option>
+            @endforeach
+        </flux:select>
 
         <flux:select wire:model.live="statusFilter" :placeholder="__('All statuses')" class="max-w-48">
             <flux:select.option value="">{{ __('All statuses') }}</flux:select.option>
@@ -159,6 +182,7 @@ new #[Title('Patients')] class extends Component {
     <flux:table :paginate="$this->patients">
         <flux:table.columns>
             <flux:table.column>{{ __('Name') }}</flux:table.column>
+            <flux:table.column>{{ __('Category') }}</flux:table.column>
             <flux:table.column>{{ __('Diagnosis') }}</flux:table.column>
             <flux:table.column>{{ __('HHA') }}</flux:table.column>
             <flux:table.column>{{ __('PT Assistant') }}</flux:table.column>
@@ -171,6 +195,7 @@ new #[Title('Patients')] class extends Component {
                     <flux:table.cell variant="strong">
                         <flux:link :href="route('patients.show', $patient)" wire:navigate>{{ $patient->name }}</flux:link>
                     </flux:table.cell>
+                    <flux:table.cell>{{ $patient->careSettingLabel() ?? '—' }}</flux:table.cell>
                     <flux:table.cell>{{ $patient->diagnosis }}</flux:table.cell>
                     <flux:table.cell>{{ $patient->homeHealthAgency?->name }}</flux:table.cell>
                     <flux:table.cell>{{ $patient->ptAssistant?->name ?: '—' }}</flux:table.cell>
@@ -187,6 +212,13 @@ new #[Title('Patients')] class extends Component {
             <flux:heading size="lg">{{ __('New patient') }}</flux:heading>
 
             <flux:input wire:model="name" :label="__('Name')" required autofocus />
+
+            <flux:radio.group wire:model.live="care_setting" :label="__('Category')" variant="segmented">
+                @foreach (Patient::careSettingLabels() as $careSetting => $careSettingLabel)
+                    <flux:radio :value="$careSetting" :label="__($careSettingLabel)" />
+                @endforeach
+            </flux:radio.group>
+
             <flux:input wire:model="phone" :label="__('Phone')" />
             <flux:input wire:model="diagnosis" :label="__('Diagnosis')" />
 
@@ -202,11 +234,13 @@ new #[Title('Patients')] class extends Component {
                 @endforeach
             </flux:select>
 
-            <flux:select wire:model.live="home_health_agency_id" :label="__('HHA')" :placeholder="__('Select HHA')">
-                @foreach ($this->homeHealthAgencies as $hha)
-                    <flux:select.option :value="$hha->id">{{ $hha->name }}</flux:select.option>
-                @endforeach
-            </flux:select>
+            @if ($care_setting !== Patient::CARE_SETTING_OUTPATIENT)
+                <flux:select wire:model.live="home_health_agency_id" :label="__('HHA')" :placeholder="__('Select HHA')">
+                    @foreach ($this->homeHealthAgencies as $hha)
+                        <flux:select.option :value="$hha->id">{{ $hha->name }}</flux:select.option>
+                    @endforeach
+                </flux:select>
+            @endif
 
             <flux:select wire:model.live="pt_assistant_id" :label="__('PT Assistant')" :placeholder="__('Select PT Assistant')">
                 @foreach ($this->ptAssistants as $ptAssistant)
@@ -218,7 +252,7 @@ new #[Title('Patients')] class extends Component {
                 wire:model="approved_visits"
                 type="number"
                 min="1"
-                :label="__('Total Approved visits by HHA')"
+                :label="$care_setting === Patient::CARE_SETTING_OUTPATIENT ? __('Total approved visits') : __('Total Approved visits by HHA')"
                 :description="__('The first and last visit are performed by the admin; the rest by the assigned PT Assistant.')"
             />
 

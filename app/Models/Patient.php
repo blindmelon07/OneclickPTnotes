@@ -15,6 +15,7 @@ use Spatie\Activitylog\Support\LogOptions;
 
 #[Fillable([
     'name',
+    'care_setting',
     'address',
     'phone',
     'sms_reminders_opt_in',
@@ -38,6 +39,10 @@ class Patient extends Model
 {
     /** @use HasFactory<PatientFactory> */
     use HasFactory, LogsActivity;
+
+    public const CARE_SETTING_HOME_HEALTH = 'home_health';
+
+    public const CARE_SETTING_OUTPATIENT = 'outpatient';
 
     public const STATUS_ACTIVE = 'active';
 
@@ -197,6 +202,27 @@ class Patient extends Model
     }
 
     /**
+     * Where the patient is seen, keyed by stored value.
+     *
+     * @return array<string, string>
+     */
+    public static function careSettingLabels(): array
+    {
+        return [
+            self::CARE_SETTING_HOME_HEALTH => 'Home Health',
+            self::CARE_SETTING_OUTPATIENT => 'Outpatient Clinic',
+        ];
+    }
+
+    /**
+     * Null for a patient added before categories existed and not yet given one.
+     */
+    public function careSettingLabel(): ?string
+    {
+        return self::careSettingLabels()[$this->care_setting] ?? null;
+    }
+
+    /**
      * The roster highlight color for this patient's status.
      */
     public function statusColor(): string
@@ -253,7 +279,7 @@ class Patient extends Model
     {
         return LogOptions::defaults()
             ->logOnly([
-                'name', 'address', 'phone', 'sms_reminders_opt_in', 'diagnosis', 'doctor_id', 'insurance_company_id',
+                'name', 'care_setting', 'address', 'phone', 'sms_reminders_opt_in', 'diagnosis', 'doctor_id', 'insurance_company_id',
                 'home_health_agency_id', 'pt_assistant_id', 'approved_visits', 'cert_period', 'date_referred',
                 'date_of_ie', 'date_of_re', 'date_of_re_not_applicable', 'date_of_dc', 'pt_freq', 'pta_visits', 'status',
             ])

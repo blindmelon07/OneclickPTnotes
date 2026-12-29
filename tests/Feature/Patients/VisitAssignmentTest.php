@@ -15,6 +15,7 @@ test('the number of visits can be set when creating a patient', function () {
     Livewire::actingAs($admin)
         ->test('pages::patients.index')
         ->set('name', 'Bryan')
+        ->set('care_setting', Patient::CARE_SETTING_HOME_HEALTH)
         ->set('approved_visits', 5)
         ->set('status', Patient::STATUS_ACTIVE)
         ->call('createPatient')
