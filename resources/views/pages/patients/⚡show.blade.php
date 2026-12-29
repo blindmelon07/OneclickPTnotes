@@ -1,9 +1,7 @@
 <?php
 
-use App\Models\Clinic;
+use App\Concerns\HasPatientCategoryFields;
 use App\Models\Doctor;
-use App\Models\HomeHealthAgency;
-use App\Models\InsuranceCompany;
 use App\Models\Note;
 use App\Models\Patient;
 use App\Models\PatientAttachment;
@@ -18,13 +16,11 @@ use Livewire\Component;
 use Livewire\WithFileUploads;
 
 new #[Title('Patient')] class extends Component {
-    use WithFileUploads;
+    use HasPatientCategoryFields, WithFileUploads;
 
     public Patient $patient;
 
     public string $name = '';
-
-    public string $care_setting = '';
 
     public string $address = '';
 
@@ -39,10 +35,6 @@ new #[Title('Patient')] class extends Component {
     public string $diagnosis = '';
 
     public ?int $doctor_id = null;
-
-    public ?int $insurance_company_id = null;
-
-    public ?int $home_health_agency_id = null;
 
     public ?int $pt_assistant_id = null;
 
@@ -95,9 +87,11 @@ new #[Title('Patient')] class extends Component {
         // properties below cannot take null — drop them and keep the '' default.
         $this->fill(array_filter($patient->only([
             'name', 'care_setting', 'address', 'phone', 'diagnosis', 'doctor_id', 'insurance_company_id',
-            'home_health_agency_id', 'pt_assistant_id', 'approved_visits', 'cert_period', 'pt_freq', 'pta_visits', 'status',
+            'home_health_agency_id', 'clinic_id', 'coverage_type', 'coverage_option_id',
+            'pt_assistant_id', 'approved_visits', 'cert_period', 'pt_freq', 'pta_visits', 'status',
         ]), fn (mixed $value) => $value !== null));
 
+        $this->visitClinicId = $patient->clinic_id;
         $this->date_referred = $patient->date_referred?->toDateString();
         $this->date_of_ie = $patient->date_of_ie?->toDateString();
         $this->date_of_re = $patient->date_of_re?->toDateString();
@@ -131,16 +125,16 @@ new #[Title('Patient')] class extends Component {
     {
         abort_unless(auth()->user()->can('patients.manage'), 403);
 
+        $this->addPendingCoverageOption();
+
         $validated = $this->validate([
+            ...$this->categoryRules(),
             'name' => ['required', 'string', 'max:255'],
-            'care_setting' => ['required', 'in:'.implode(',', array_keys(Patient::careSettingLabels()))],
             'address' => ['nullable', 'string', 'max:255'],
             'phone' => ['nullable', 'string', 'max:255'],
             'sms_reminders_opt_in' => ['boolean'],
             'diagnosis' => ['nullable', 'string', 'max:255'],
             'doctor_id' => ['nullable', 'exists:doctors,id'],
-            'insurance_company_id' => ['nullable', 'exists:insurance_companies,id'],
-            'home_health_agency_id' => ['nullable', 'exists:home_health_agencies,id'],
             'pt_assistant_id' => ['nullable', 'exists:users,id'],
             'approved_visits' => ['nullable', 'integer', 'min:0'],
             'cert_period' => ['nullable', 'string', 'max:255'],
@@ -152,11 +146,13 @@ new #[Title('Patient')] class extends Component {
             'pt_freq' => ['nullable', 'string', 'max:255'],
             'pta_visits' => ['nullable', 'integer', 'min:0'],
             'status' => ['required', 'in:'.implode(',', Patient::statuses())],
-        ], attributes: ['care_setting' => __('category')]);
+        ], attributes: $this->categoryAttributeNames());
 
         if (auth()->user()->isRestrictedToAssignedPatients()) {
             unset($validated['pt_assistant_id']);
         }
+
+        $validated = $this->withoutOutpatientDetailsForHomeHealth($validated);
 
         // Untouched text fields arrive as '' — store them as null so an empty
         // column stays empty rather than becoming a blank string.
@@ -164,6 +160,8 @@ new #[Title('Patient')] class extends Component {
             fn (mixed $value) => $value === '' ? null : $value,
             $validated,
         ));
+
+        $this->visitClinicId = $this->patient->clinic_id;
 
         Flux::modal('edit-patient')->close();
 
@@ -271,33 +269,6 @@ new #[Title('Patient')] class extends Component {
     }
 
     /**
-     * @return Collection<int, InsuranceCompany>
-     */
-    #[Computed]
-    public function insuranceCompanies(): Collection
-    {
-        return InsuranceCompany::orderBy('name')->get();
-    }
-
-    /**
-     * @return Collection<int, Clinic>
-     */
-    #[Computed]
-    public function clinics(): Collection
-    {
-        return Clinic::orderBy('name')->get();
-    }
-
-    /**
-     * @return Collection<int, HomeHealthAgency>
-     */
-    #[Computed]
-    public function homeHealthAgencies(): Collection
-    {
-        return HomeHealthAgency::orderBy('name')->get();
-    }
-
-    /**
      * @return Collection<int, User>
      */
     #[Computed]
@@ -393,8 +364,13 @@ new #[Title('Patient')] class extends Component {
                 <flux:heading size="sm" class="mb-3">{{ __('Care team') }}</flux:heading>
                 <dl class="space-y-2 text-sm">
                     <div><dt class="text-zinc-500">{{ __('Doctor') }}</dt><dd>{{ $patient->doctor?->name ?: '—' }}</dd></div>
-                    <div><dt class="text-zinc-500">{{ __('Insurance') }}</dt><dd>{{ $patient->insuranceCompany?->name ?: '—' }}</dd></div>
-                    <div><dt class="text-zinc-500">{{ __('HHA') }}</dt><dd>{{ $patient->homeHealthAgency?->name ?: '—' }}</dd></div>
+                    @if ($patient->isOutpatient())
+                        <div><dt class="text-zinc-500">{{ __('Clinic') }}</dt><dd>{{ $patient->clinic?->name ?: '—' }}</dd></div>
+                        <div><dt class="text-zinc-500">{{ __('Coverage') }}</dt><dd>{{ $patient->coverageLabel() ?? '—' }}</dd></div>
+                    @else
+                        <div><dt class="text-zinc-500">{{ __('Insurance') }}</dt><dd>{{ $patient->insuranceCompany?->name ?: '—' }}</dd></div>
+                        <div><dt class="text-zinc-500">{{ __('HHA') }}</dt><dd>{{ $patient->homeHealthAgency?->name ?: '—' }}</dd></div>
+                    @endif
                     <div>
                         <dt class="text-zinc-500">{{ __('PT Assistant') }}</dt>
                         <dd class="flex flex-wrap items-center gap-2">
@@ -560,7 +536,8 @@ new #[Title('Patient')] class extends Component {
         <form wire:submit="scheduleVisit" class="space-y-4">
             <flux:heading size="lg">{{ __('Schedule visit') }}</flux:heading>
             <flux:input wire:model="visitScheduledAt" type="datetime-local" :label="__('Date & time')" required />
-            <flux:select wire:model="visitClinicId" :label="__('Clinic')" :placeholder="__('No clinic')">
+            <flux:select wire:model="visitClinicId" :label="__('Clinic')">
+                <flux:select.option value="">{{ __('No clinic') }}</flux:select.option>
                 @foreach ($this->clinics as $clinic)
                     <flux:select.option :value="$clinic->id">{{ $clinic->name }}</flux:select.option>
                 @endforeach
@@ -578,11 +555,7 @@ new #[Title('Patient')] class extends Component {
 
             <flux:input wire:model="name" :label="__('Name')" required />
 
-            <flux:radio.group wire:model.live="care_setting" :label="__('Category')" variant="segmented">
-                @foreach (Patient::careSettingLabels() as $careSetting => $careSettingLabel)
-                    <flux:radio :value="$careSetting" :label="__($careSettingLabel)" />
-                @endforeach
-            </flux:radio.group>
+            @include('pages.patients.category-fields')
 
             <flux:input wire:model="address" :label="__('Address')" />
             <flux:input wire:model="phone" :label="__('Phone')" />
@@ -592,26 +565,16 @@ new #[Title('Patient')] class extends Component {
             </flux:field>
             <flux:input wire:model="diagnosis" :label="__('Diagnosis')" />
 
-            <flux:select wire:model.live="doctor_id" :label="__('Doctor')" :placeholder="__('Select doctor')">
+            <flux:select wire:model.live="doctor_id" :label="__('Doctor')">
+                <flux:select.option value="">{{ __('Select doctor') }}</flux:select.option>
                 @foreach ($this->doctors as $doctor)
                     <flux:select.option :value="$doctor->id">{{ $doctor->name }}</flux:select.option>
                 @endforeach
             </flux:select>
 
-            <flux:select wire:model.live="insurance_company_id" :label="__('Insurance')" :placeholder="__('Select insurance')">
-                @foreach ($this->insuranceCompanies as $insurance)
-                    <flux:select.option :value="$insurance->id">{{ $insurance->name }}</flux:select.option>
-                @endforeach
-            </flux:select>
-
-            <flux:select wire:model.live="home_health_agency_id" :label="__('HHA')" :placeholder="__('Select HHA')">
-                @foreach ($this->homeHealthAgencies as $hha)
-                    <flux:select.option :value="$hha->id">{{ $hha->name }}</flux:select.option>
-                @endforeach
-            </flux:select>
-
             @unless (auth()->user()->isRestrictedToAssignedPatients())
-                <flux:select wire:model.live="pt_assistant_id" :label="__('PT Assistant')" :placeholder="__('Select PT Assistant')">
+                <flux:select wire:model.live="pt_assistant_id" :label="__('PT Assistant')">
+                    <flux:select.option value="">{{ __('Select PT Assistant') }}</flux:select.option>
                     @foreach ($this->ptAssistants as $ptAssistant)
                         <flux:select.option :value="$ptAssistant->id">{{ $ptAssistant->name }}</flux:select.option>
                     @endforeach

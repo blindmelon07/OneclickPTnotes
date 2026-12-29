@@ -43,7 +43,7 @@
         </tr>
         <tr>
             <td class="label">Insurance</td>
-            <td>{{ $patient->insuranceCompany?->name }}</td>
+            <td>{{ $patient->insuranceLabel() }}</td>
             <td class="label">Cert period</td>
             <td>{{ $patient->cert_period }}</td>
         </tr>

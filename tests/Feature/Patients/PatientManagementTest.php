@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\CoverageOption;
 use App\Models\HomeHealthAgency;
 use App\Models\Note;
 use App\Models\Patient;
@@ -494,10 +495,13 @@ test('an outpatient is created without a home health agency', function () {
     Livewire::actingAs($admin)
         ->test('pages::patients.index')
         ->set('name', 'Jane Doe')
+        ->assertDontSee('Select HHA')
+        ->set('care_setting', Patient::CARE_SETTING_HOME_HEALTH)
         ->assertSee('Select HHA')
         ->set('home_health_agency_id', $agency->id)
         ->set('care_setting', Patient::CARE_SETTING_OUTPATIENT)
         ->assertDontSee('Select HHA')
+        ->set('coverage_type', CoverageOption::TYPE_MEDICARE)
         ->call('createPatient')
         ->assertHasNoErrors();
 
@@ -532,6 +536,7 @@ test('changing a patient to outpatient keeps their agency so past visits stay bi
         ->test('pages::patients.show', ['patient' => $patient])
         ->assertSet('care_setting', Patient::CARE_SETTING_HOME_HEALTH)
         ->set('care_setting', Patient::CARE_SETTING_OUTPATIENT)
+        ->set('coverage_type', CoverageOption::TYPE_MEDICARE)
         ->call('updatePatient')
         ->assertHasNoErrors();
 

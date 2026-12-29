@@ -23,6 +23,9 @@ use Spatie\Activitylog\Support\LogOptions;
     'doctor_id',
     'insurance_company_id',
     'home_health_agency_id',
+    'clinic_id',
+    'coverage_type',
+    'coverage_option_id',
     'pt_assistant_id',
     'approved_visits',
     'cert_period',
@@ -99,6 +102,56 @@ class Patient extends Model
     public function homeHealthAgency(): BelongsTo
     {
         return $this->belongsTo(HomeHealthAgency::class);
+    }
+
+    /**
+     * The clinic an outpatient normally attends. Each visit keeps its own.
+     *
+     * @return BelongsTo<Clinic, $this>
+     */
+    public function clinic(): BelongsTo
+    {
+        return $this->belongsTo(Clinic::class);
+    }
+
+    /**
+     * @return BelongsTo<CoverageOption, $this>
+     */
+    public function coverageOption(): BelongsTo
+    {
+        return $this->belongsTo(CoverageOption::class);
+    }
+
+    public function isOutpatient(): bool
+    {
+        return $this->care_setting === self::CARE_SETTING_OUTPATIENT;
+    }
+
+    /**
+     * An outpatient's coverage with its company, group or source: "HMO: Regal".
+     */
+    public function coverageLabel(): ?string
+    {
+        $type = CoverageOption::typeLabels()[$this->coverage_type] ?? null;
+
+        return $type !== null && $this->coverageOption !== null
+            ? "{$type}: {$this->coverageOption->name}"
+            : $type;
+    }
+
+    /**
+     * What documents print as insurance. How a self-pay patient found us is
+     * for our own sorting and stays off clinical paperwork.
+     */
+    public function insuranceLabel(): ?string
+    {
+        if (! $this->isOutpatient()) {
+            return $this->insuranceCompany?->name;
+        }
+
+        return $this->coverage_type === CoverageOption::TYPE_SELF_PAY
+            ? CoverageOption::typeLabels()[CoverageOption::TYPE_SELF_PAY]
+            : $this->coverageLabel();
     }
 
     /**
@@ -280,7 +333,7 @@ class Patient extends Model
         return LogOptions::defaults()
             ->logOnly([
                 'name', 'care_setting', 'address', 'phone', 'sms_reminders_opt_in', 'diagnosis', 'doctor_id', 'insurance_company_id',
-                'home_health_agency_id', 'pt_assistant_id', 'approved_visits', 'cert_period', 'date_referred',
+                'home_health_agency_id', 'clinic_id', 'coverage_type', 'coverage_option_id', 'pt_assistant_id', 'approved_visits', 'cert_period', 'date_referred',
                 'date_of_ie', 'date_of_re', 'date_of_re_not_applicable', 'date_of_dc', 'pt_freq', 'pta_visits', 'status',
             ])
             ->logOnlyDirty()

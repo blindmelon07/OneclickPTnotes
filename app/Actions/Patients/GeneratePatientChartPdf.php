@@ -20,7 +20,7 @@ class GeneratePatientChartPdf
     public function __invoke(Patient $patient): string
     {
         $patient->loadMissing([
-            'doctor', 'insuranceCompany', 'homeHealthAgency',
+            'doctor', 'insuranceCompany', 'coverageOption', 'homeHealthAgency',
             'notes' => fn ($query) => $query->whereNotNull('signed_at')->oldest('signed_at'),
             'notes.author',
             'notes.addenda.author',

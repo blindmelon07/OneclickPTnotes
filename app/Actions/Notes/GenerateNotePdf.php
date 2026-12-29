@@ -13,7 +13,7 @@ class GenerateNotePdf
      */
     public function __invoke(Note $note): string
     {
-        $note->loadMissing(['patient.doctor', 'patient.insuranceCompany', 'patient.homeHealthAgency', 'visit', 'author']);
+        $note->loadMissing(['patient.doctor', 'patient.insuranceCompany', 'patient.coverageOption', 'patient.homeHealthAgency', 'visit', 'author']);
 
         $pdf = Pdf::loadView($this->viewFor($note), [
             'note' => $note,
