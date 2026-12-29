@@ -242,3 +242,67 @@ test('a pt limited to their own caseload sees the patients they are the pt for',
     $this->get(route('patients.show', $mine))->assertOk();
     $this->get(route('patients.show', $theirs))->assertForbidden();
 });
+
+test('a pt assistant can be added by name from the patient form', function () {
+    $admin = User::factory()->create()->assignRole('admin');
+
+    Livewire::actingAs($admin)
+        ->test('pages::patients.index')
+        ->set('name', 'Bryan')
+        ->set('care_setting', Patient::CARE_SETTING_HOME_HEALTH)
+        ->set('new_pt_assistant', '  Maria   Santos ')
+        ->call('addPtAssistant')
+        ->assertHasNoErrors()
+        ->assertSet('new_pt_assistant', '')
+        ->assertSee('Maria Santos')
+        ->call('createPatient')
+        ->assertHasNoErrors();
+
+    $ptAssistant = Patient::sole()->ptAssistant;
+
+    expect($ptAssistant->name)->toBe('Maria Santos');
+    expect($ptAssistant->hasRole('PT Assistant'))->toBeTrue();
+    expect($ptAssistant->hasLogin())->toBeFalse();
+});
+
+test('a pt assistant typed but not added is saved when editing a patient', function () {
+    $admin = User::factory()->create()->assignRole('admin');
+    $patient = Patient::factory()->create();
+
+    Livewire::actingAs($admin)
+        ->test('pages::patients.show', ['patient' => $patient])
+        ->set('new_pt_assistant', 'Maria Santos')
+        ->call('updatePatient')
+        ->assertHasNoErrors();
+
+    expect($patient->fresh()->ptAssistant->name)->toBe('Maria Santos');
+});
+
+test('adding a pt assistant already on the list selects them', function () {
+    $admin = User::factory()->create()->assignRole('admin');
+    $existing = User::factory()->create(['name' => 'Maria Santos'])->assignRole('PT Assistant');
+
+    Livewire::actingAs($admin)
+        ->test('pages::patients.index')
+        ->set('new_pt_assistant', 'maria santos')
+        ->call('addPtAssistant')
+        ->assertSet('pt_assistant_id', $existing->id);
+
+    expect(User::count())->toBe(2);
+});
+
+test('staff who cannot assign a pt assistant cannot add one', function (?string $role) {
+    $user = User::factory()->create();
+
+    if ($role !== null) {
+        $user->assignRole($role);
+    }
+
+    Livewire::actingAs($user)
+        ->test('pages::patients.index')
+        ->set('new_pt_assistant', 'Maria Santos')
+        ->call('addPtAssistant')
+        ->assertForbidden();
+
+    expect(User::count())->toBe(1);
+})->with([null, 'PT Assistant']);

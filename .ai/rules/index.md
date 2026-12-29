@@ -5,6 +5,7 @@ Before planning or editing, find the row whose globs match the file's path and r
 | Applies to | Rule file |
 | --- | --- |
 | app/Models/User.php,app/Providers/AppServiceProvider.php,resources/views/pages/admin/⚡users.blade.php,database/migrations/*disabled_at* | .ai/rules/admin-migrations.md |
+| app/Models/User.php,app/Concerns/HasPatientCategoryFields.php,resources/views/pages/admin/⚡users.blade.php,resources/views/pages/patients/** | .ai/rules/admin-views-pages-patients.md |
 | app/Models/*.php,resources/views/pages/admin/⚡audit-log.blade.php,resources/views/pages/admin/** | .ai/rules/admin.md |
 | app/Models/Athlete*.php,app/Actions/Athletes/**,resources/views/pages/athletes/**,resources/views/components/⚡athlete-visit-notes.blade.php,config/athletes.php,routes/athletes.php | .ai/rules/components.md |
 | config/backup.php,config/filesystems.php,config/database.php,routes/console.php | .ai/rules/config.md |

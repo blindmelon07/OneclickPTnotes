@@ -61,7 +61,7 @@ test('medicare has no list to pick from', function () {
         ->test('pages::patients.index')
         ->set('care_setting', Patient::CARE_SETTING_OUTPATIENT)
         ->set('coverage_type', CoverageOption::TYPE_MEDICARE)
-        ->assertDontSee('Not on the list?')
+        ->assertDontSee('Not on the list? Type it here')
         ->set('new_coverage_option', 'Anything')
         ->call('addCoverageOption')
         ->assertStatus(422);

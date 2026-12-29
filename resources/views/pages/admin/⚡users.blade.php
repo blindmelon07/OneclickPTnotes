@@ -79,6 +79,56 @@ new #[Title('Manage Users')] class extends Component {
         Flux::toast(variant: 'success', text: __('User created.'));
     }
 
+    /**
+     * For staff added by name only, e.g. a PT Assistant from the patient form.
+     */
+    public function setUpLogin(int $userId): void
+    {
+        abort_unless(auth()->user()->can('users.manage'), 403);
+
+        $user = User::findOrFail($userId);
+
+        abort_if($user->hasLogin(), 422);
+
+        $this->reset(['email', 'password', 'password_confirmation']);
+        $this->resetValidation();
+        $this->editingUserId = $user->id;
+        $this->name = $user->name;
+
+        Flux::modal('set-up-login')->show();
+    }
+
+    public function saveLogin(): void
+    {
+        abort_unless(auth()->user()->can('users.manage'), 403);
+
+        $user = User::findOrFail($this->editingUserId);
+
+        abort_if($user->hasLogin(), 422);
+
+        $validated = $this->validate([
+            'email' => $this->emailRules(),
+            'password' => $this->passwordRules(),
+        ]);
+
+        $user->forceFill([
+            'email' => $validated['email'],
+            'password' => $validated['password'],
+            'email_verified_at' => now(),
+        ])->save();
+
+        activity('user')
+            ->causedBy(auth()->user())
+            ->performedOn($user)
+            ->log('login set up');
+
+        Flux::modal('set-up-login')->close();
+
+        $this->reset(['name', 'email', 'password', 'password_confirmation', 'editingUserId']);
+
+        Flux::toast(variant: 'success', text: __(':name can now log in.', ['name' => $user->name]));
+    }
+
     public function editRoles(int $userId): void
     {
         abort_unless(auth()->user()->can('users.manage'), 403);
@@ -214,7 +264,7 @@ new #[Title('Manage Users')] class extends Component {
                                 <flux:badge size="sm" color="red" class="ms-1">{{ __('Disabled') }}</flux:badge>
                             @endif
                         </flux:table.cell>
-                        <flux:table.cell>{{ $user->email }}</flux:table.cell>
+                        <flux:table.cell>{{ $user->email ?? __('No login') }}</flux:table.cell>
                         <flux:table.cell>
                             <div class="flex flex-wrap gap-1">
                                 @forelse ($user->roles as $role)
@@ -230,6 +280,12 @@ new #[Title('Manage Users')] class extends Component {
                                     <flux:button size="sm" variant="ghost" wire:click="editRoles({{ $user->id }})">
                                         {{ __('Edit roles') }}
                                     </flux:button>
+
+                                    @unless ($user->hasLogin())
+                                        <flux:button size="sm" variant="ghost" wire:click="setUpLogin({{ $user->id }})">
+                                            {{ __('Set up login') }}
+                                        </flux:button>
+                                    @endunless
 
                                     @unless ($user->is(auth()->user()))
                                         <flux:button
@@ -292,6 +348,26 @@ new #[Title('Manage Users')] class extends Component {
                 </flux:button>
             </div>
         </div>
+    </flux:modal>
+
+    <flux:modal name="set-up-login" class="md:w-96">
+        <form wire:submit="saveLogin" class="space-y-6">
+            <div>
+                <flux:heading size="lg">{{ __('Set up login') }}</flux:heading>
+                <flux:text class="mt-2">{{ __('Give :name an email and password to sign in with.', ['name' => $name]) }}</flux:text>
+            </div>
+
+            <flux:input wire:model="email" :label="__('Email address')" type="email" required />
+
+            <flux:input wire:model="password" :label="__('Password')" type="password" viewable required />
+
+            <flux:input wire:model="password_confirmation" :label="__('Confirm password')" type="password" viewable required />
+
+            <div class="flex">
+                <flux:spacer />
+                <flux:button type="submit" variant="primary">{{ __('Save') }}</flux:button>
+            </div>
+        </form>
     </flux:modal>
 
     <flux:modal name="edit-user-roles" class="md:w-96">

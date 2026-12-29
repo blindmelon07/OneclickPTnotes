@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Laravel\Fortify\Contracts\PasskeyUser;
 use Laravel\Fortify\PasskeyAuthenticatable;
@@ -23,7 +24,7 @@ use Spatie\Permission\Traits\HasRoles;
 /**
  * @property int $id
  * @property string $name
- * @property string $email
+ * @property string|null $email
  * @property Carbon|null $email_verified_at
  * @property string $password
  * @property string|null $two_factor_secret
@@ -109,6 +110,45 @@ class User extends Authenticatable implements PasskeyUser
     protected function havingRole(Builder $query, string $role): void
     {
         $query->whereHas('roles', fn (Builder $roles) => $roles->where('name', $role));
+    }
+
+    /**
+     * Add a PT Assistant by name only, or return the one already there under
+     * any capitalization. With no email they cannot log in until an admin sets
+     * up a login at /admin/users.
+     */
+    public static function findOrAddPtAssistant(string $name): self
+    {
+        $name = Str::squish($name);
+
+        $existing = static::query()
+            ->havingRole(self::ROLE_PT_ASSISTANT)
+            ->whereRaw('lower(name) = ?', [Str::lower($name)])
+            ->first();
+
+        if ($existing !== null) {
+            return $existing;
+        }
+
+        return DB::transaction(function () use ($name): self {
+            $user = static::create(['name' => $name, 'password' => Str::random(64)]);
+            $user->assignRole(self::ROLE_PT_ASSISTANT);
+
+            activity('user')
+                ->performedOn($user)
+                ->withProperties(['roles' => [self::ROLE_PT_ASSISTANT]])
+                ->log('user created');
+
+            return $user;
+        });
+    }
+
+    /**
+     * Whether this account can sign in at all, or is only a name on a care team.
+     */
+    public function hasLogin(): bool
+    {
+        return $this->email !== null;
     }
 
     /**

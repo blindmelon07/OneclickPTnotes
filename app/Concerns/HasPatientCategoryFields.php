@@ -14,8 +14,9 @@ use Illuminate\Validation\Rule;
 use Livewire\Attributes\Computed;
 
 /**
- * The category part of the new and edit patient forms, rendered by
- * `pages/patients/category-fields.blade.php`.
+ * The category and care team parts of the new and edit patient forms, rendered
+ * by `category-fields.blade.php` and `care-team-fields.blade.php` in
+ * `pages/patients`.
  */
 trait HasPatientCategoryFields
 {
@@ -26,6 +27,10 @@ trait HasPatientCategoryFields
     public ?int $insurance_company_id = null;
 
     public ?int $physical_therapist_id = null;
+
+    public ?int $pt_assistant_id = null;
+
+    public string $new_pt_assistant = '';
 
     public ?int $clinic_id = null;
 
@@ -76,6 +81,32 @@ trait HasPatientCategoryFields
     }
 
     /**
+     * Add the typed name as a PT Assistant without a login, and select them.
+     */
+    public function addPtAssistant(): void
+    {
+        abort_unless(auth()->user()->can('patients.manage'), 403);
+        abort_if(auth()->user()->isRestrictedToAssignedPatients(), 403);
+
+        $this->validate(
+            ['new_pt_assistant' => ['required', 'string', 'max:255']],
+            attributes: ['new_pt_assistant' => __('name')],
+        );
+
+        $this->pt_assistant_id = User::findOrAddPtAssistant($this->new_pt_assistant)->id;
+        $this->new_pt_assistant = '';
+
+        unset($this->ptAssistants);
+    }
+
+    protected function addPendingPtAssistant(): void
+    {
+        if (trim($this->new_pt_assistant) !== '') {
+            $this->addPtAssistant();
+        }
+    }
+
+    /**
      * @return array<string, array<int, ValidationRule|string|object>>
      */
     protected function categoryRules(): array
@@ -85,6 +116,7 @@ trait HasPatientCategoryFields
             'home_health_agency_id' => ['nullable', 'exists:home_health_agencies,id'],
             'insurance_company_id' => ['nullable', 'exists:insurance_companies,id'],
             'physical_therapist_id' => ['nullable', 'exists:users,id'],
+            'pt_assistant_id' => ['nullable', 'exists:users,id'],
             'clinic_id' => ['nullable', 'exists:clinics,id'],
             'coverage_type' => [
                 Rule::requiredIf($this->care_setting === Patient::CARE_SETTING_OUTPATIENT),
@@ -164,6 +196,15 @@ trait HasPatientCategoryFields
     public function physicalTherapists(): Collection
     {
         return User::physicalTherapists()->orderBy('name')->get();
+    }
+
+    /**
+     * @return Collection<int, User>
+     */
+    #[Computed]
+    public function ptAssistants(): Collection
+    {
+        return User::havingRole(User::ROLE_PT_ASSISTANT)->orderBy('name')->get();
     }
 
     /**

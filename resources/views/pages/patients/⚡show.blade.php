@@ -5,7 +5,6 @@ use App\Models\Doctor;
 use App\Models\Note;
 use App\Models\Patient;
 use App\Models\PatientAttachment;
-use App\Models\User;
 use App\Models\Visit;
 use Flux\Flux;
 use Illuminate\Support\Collection;
@@ -35,8 +34,6 @@ new #[Title('Patient')] class extends Component {
     public string $diagnosis = '';
 
     public ?int $doctor_id = null;
-
-    public ?int $pt_assistant_id = null;
 
     public ?int $approved_visits = null;
 
@@ -126,6 +123,7 @@ new #[Title('Patient')] class extends Component {
         abort_unless(auth()->user()->can('patients.manage'), 403);
 
         $this->addPendingCoverageOption();
+        $this->addPendingPtAssistant();
 
         $validated = $this->validate([
             ...$this->categoryRules(),
@@ -135,7 +133,6 @@ new #[Title('Patient')] class extends Component {
             'sms_reminders_opt_in' => ['boolean'],
             'diagnosis' => ['nullable', 'string', 'max:255'],
             'doctor_id' => ['nullable', 'exists:doctors,id'],
-            'pt_assistant_id' => ['nullable', 'exists:users,id'],
             'approved_visits' => ['nullable', 'integer', 'min:0'],
             'cert_period' => ['nullable', 'string', 'max:255'],
             'date_referred' => ['nullable', 'date'],
@@ -266,15 +263,6 @@ new #[Title('Patient')] class extends Component {
     public function doctors(): Collection
     {
         return Doctor::orderBy('name')->get();
-    }
-
-    /**
-     * @return Collection<int, User>
-     */
-    #[Computed]
-    public function ptAssistants(): Collection
-    {
-        return User::havingRole(User::ROLE_PT_ASSISTANT)->orderBy('name')->get();
     }
 
     /**
@@ -575,23 +563,7 @@ new #[Title('Patient')] class extends Component {
                 @endforeach
             </flux:select>
 
-            @unless (auth()->user()->isRestrictedToAssignedPatients())
-                @if ($care_setting === Patient::CARE_SETTING_HOME_HEALTH)
-                    <flux:select wire:key="physical-therapist" wire:model="physical_therapist_id" :label="__('PT')">
-                        <flux:select.option value="">{{ __('Select PT') }}</flux:select.option>
-                        @foreach ($this->physicalTherapists as $physicalTherapist)
-                            <flux:select.option :value="$physicalTherapist->id">{{ $physicalTherapist->name }}</flux:select.option>
-                        @endforeach
-                    </flux:select>
-                @endif
-
-                <flux:select wire:model.live="pt_assistant_id" :label="__('PT Assistant')">
-                    <flux:select.option value="">{{ __('Select PT Assistant') }}</flux:select.option>
-                    @foreach ($this->ptAssistants as $ptAssistant)
-                        <flux:select.option :value="$ptAssistant->id">{{ $ptAssistant->name }}</flux:select.option>
-                    @endforeach
-                </flux:select>
-            @endunless
+            @include('pages.patients.care-team-fields')
 
             <flux:input wire:model.live="approved_visits" type="number" :label="$care_setting === Patient::CARE_SETTING_OUTPATIENT ? __('Total approved visits') : __('Total Approved visits by HHA')" />
             <flux:input

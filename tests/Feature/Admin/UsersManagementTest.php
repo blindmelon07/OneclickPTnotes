@@ -188,3 +188,57 @@ test('admins can sign a user out everywhere without disabling them', function ()
     expect($target->fresh()->isDisabled())->toBeFalse();
     expect(DB::table('sessions')->where('user_id', $target->id)->exists())->toBeFalse();
 });
+
+test('an admin can set up a login for staff added by name only', function () {
+    $admin = User::factory()->create()->assignRole('admin');
+    $ptAssistant = User::findOrAddPtAssistant('Maria Santos');
+
+    Livewire::actingAs($admin)
+        ->test('pages::admin.users')
+        ->assertSee('No login')
+        ->call('setUpLogin', $ptAssistant->id)
+        ->set('email', $admin->email)
+        ->set('password', 'Str0ng-Passw0rd!')
+        ->set('password_confirmation', 'Str0ng-Passw0rd!')
+        ->call('saveLogin')
+        ->assertHasErrors('email')
+        ->set('email', 'maria@example.com')
+        ->call('saveLogin')
+        ->assertHasNoErrors()
+        ->assertDontSee('No login');
+
+    $this->post(route('logout'));
+    $this->post(route('login.store'), ['email' => 'maria@example.com', 'password' => 'Str0ng-Passw0rd!']);
+
+    $this->assertAuthenticatedAs($ptAssistant->fresh());
+});
+
+test('setting up a login never overwrites an account that has one', function () {
+    $admin = User::factory()->create()->assignRole('admin');
+    $target = User::factory()->create();
+
+    Livewire::actingAs($admin)
+        ->test('pages::admin.users')
+        ->call('setUpLogin', $target->id)
+        ->assertStatus(422);
+
+    Livewire::actingAs($admin)
+        ->test('pages::admin.users')
+        ->set('editingUserId', $target->id)
+        ->set('email', 'taken-over@example.com')
+        ->set('password', 'Str0ng-Passw0rd!')
+        ->set('password_confirmation', 'Str0ng-Passw0rd!')
+        ->call('saveLogin')
+        ->assertStatus(422);
+
+    expect($target->fresh()->email)->toBe($target->email);
+});
+
+test('users without users.manage cannot set up a login', function () {
+    $ptAssistant = User::findOrAddPtAssistant('Maria Santos');
+
+    Livewire::actingAs(User::factory()->create())
+        ->test('pages::admin.users')
+        ->call('setUpLogin', $ptAssistant->id)
+        ->assertForbidden();
+});
