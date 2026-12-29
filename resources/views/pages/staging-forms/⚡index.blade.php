@@ -6,7 +6,7 @@ use Livewire\Attributes\Title;
 use Livewire\Component;
 use Livewire\WithPagination;
 
-new #[Title('Staging Forms')] class extends Component {
+new #[Title('Home Health Forms')] class extends Component {
     use WithPagination;
 
     public string $search = '';
@@ -37,7 +37,7 @@ new #[Title('Staging Forms')] class extends Component {
 
 <section class="w-full">
     <div class="relative mb-6 w-full">
-        <flux:heading size="xl" level="1">{{ __('Staging Forms') }}</flux:heading>
+        <flux:heading size="xl" level="1">{{ __('Home Health Forms') }}</flux:heading>
         <flux:subheading size="lg" class="mb-6">{{ __('Home Health IE packet — fill in the evaluation once, and the other four forms copy from it') }}</flux:subheading>
         <flux:separator variant="subtle" />
     </div>
@@ -48,7 +48,7 @@ new #[Title('Staging Forms')] class extends Component {
         <flux:spacer />
 
         <flux:button variant="primary" icon="plus" :href="route('staging-forms.create')" wire:navigate>
-            {{ __('New staging form') }}
+            {{ __('New home health form') }}
         </flux:button>
     </div>
 
@@ -72,7 +72,7 @@ new #[Title('Staging Forms')] class extends Component {
                 </flux:table.row>
             @empty
                 <flux:table.row>
-                    <flux:table.cell colspan="4">{{ __('No staging forms yet.') }}</flux:table.cell>
+                    <flux:table.cell colspan="4">{{ __('No home health forms yet.') }}</flux:table.cell>
                 </flux:table.row>
             @endforelse
         </flux:table.rows>

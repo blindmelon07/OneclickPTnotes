@@ -162,3 +162,36 @@ test('a staging form can be deleted', function () {
 
     expect(StagingForm::count())->toBe(0);
 });
+
+test('not applicable can be picked for the overall level and every activity', function () {
+    $ptAssistant = User::factory()->create()->assignRole(User::ROLE_PT_ASSISTANT);
+    $activities = array_keys(StagingForm::functionalActivities());
+
+    $component = Livewire::actingAs($ptAssistant)
+        ->test('pages::staging-forms.edit')
+        ->set('data.agency_name', 'Sunrise Home Health')
+        ->set('data.patient_name', 'Jane Doe')
+        ->set('data.functional_level', 'Not Applicable');
+
+    expect(substr_count($component->html(), 'value="Not Applicable"'))->toBe(count($activities) + 1);
+
+    $component
+        ->set('data.functional_level', 'Indep')
+        ->set('data.functional_overrides', array_fill_keys($activities, 'Not Applicable'))
+        ->call('save')
+        ->assertHasNoErrors();
+
+    foreach ($activities as $activity) {
+        expect(StagingForm::sole()->functionalLevelFor($activity))->toBe('Not Applicable');
+    }
+});
+
+test('the pages are labelled home health forms', function () {
+    $ptAssistant = User::factory()->create()->assignRole(User::ROLE_PT_ASSISTANT);
+
+    $this->actingAs($ptAssistant)
+        ->get(route('staging-forms.index'))
+        ->assertSee('Home Health Forms')
+        ->assertSee('New home health form')
+        ->assertDontSee('Staging Form');
+});

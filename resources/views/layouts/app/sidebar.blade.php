@@ -49,7 +49,7 @@
                 @can('notes.manage')
                     <flux:sidebar.group :heading="__('Staging')" class="grid">
                         <flux:sidebar.item icon="clipboard-document-list" :href="route('staging-forms.index')" :current="request()->routeIs('staging-forms.*')" wire:navigate>
-                            {{ __('Staging Forms') }}
+                            {{ __('Home Health Forms') }}
                         </flux:sidebar.item>
                         <flux:sidebar.item icon="document-text" :href="route('outpatient-forms.index')" :current="request()->routeIs('outpatient-forms.*')" wire:navigate>
                             {{ __('Outpatient Forms') }}

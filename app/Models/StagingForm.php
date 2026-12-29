@@ -164,6 +164,7 @@ class StagingForm extends Model
             'MAX assist',
             'UnAble',
             'Not Tested',
+            'Not Applicable',
         ];
     }
 

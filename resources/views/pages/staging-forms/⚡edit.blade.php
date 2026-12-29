@@ -6,7 +6,7 @@ use Illuminate\Validation\Rule;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
-new #[Title('Staging Form')] class extends Component {
+new #[Title('Home Health Form')] class extends Component {
     public ?StagingForm $stagingForm = null;
 
     /** @var array<string, mixed> */
@@ -114,7 +114,7 @@ new #[Title('Staging Form')] class extends Component {
             $this->stagingForm = StagingForm::create([...$attributes, 'created_by' => auth()->id()]);
         }
 
-        Flux::toast(variant: 'success', text: __('Staging form saved.'));
+        Flux::toast(variant: 'success', text: __('Home health form saved.'));
 
         $this->redirect(route('staging-forms.show', $this->stagingForm), navigate: true);
     }
@@ -122,7 +122,7 @@ new #[Title('Staging Form')] class extends Component {
 
 <section class="w-full">
     <div class="relative mb-6 w-full">
-        <flux:heading size="xl" level="1">{{ $stagingForm ? __('Edit staging form') : __('New staging form') }}</flux:heading>
+        <flux:heading size="xl" level="1">{{ $stagingForm ? __('Edit home health form') : __('New home health form') }}</flux:heading>
         <flux:subheading size="lg" class="mb-6">{{ __('P.T. / O.T. Evaluation — the Visit Note, Treatment Order, PTA instructions and Team Conference copy from this form.') }}</flux:subheading>
         <flux:separator variant="subtle" />
     </div>

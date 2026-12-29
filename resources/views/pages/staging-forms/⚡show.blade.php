@@ -4,7 +4,7 @@ use App\Models\StagingForm;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
-new #[Title('Staging Form')] class extends Component {
+new #[Title('Home Health Form')] class extends Component {
     public StagingForm $stagingForm;
 
     public string $document = StagingForm::DOCUMENT_EVALUATION;
@@ -41,7 +41,7 @@ new #[Title('Staging Form')] class extends Component {
                 <flux:subheading size="lg">{{ $stagingForm->agency_name }}</flux:subheading>
             </div>
             <div class="flex gap-2">
-                <flux:button variant="ghost" wire:click="delete" wire:confirm="{{ __('Delete this staging form?') }}">
+                <flux:button variant="ghost" wire:click="delete" wire:confirm="{{ __('Delete this home health form?') }}">
                     {{ __('Delete') }}
                 </flux:button>
                 <flux:button icon="pencil-square" :href="route('staging-forms.edit', $stagingForm)" wire:navigate>
