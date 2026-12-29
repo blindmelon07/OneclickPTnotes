@@ -6,200 +6,302 @@ Welcome. This video shows how to use the system, step by step.
 00:00:05.534 --> 00:00:08.573
 Every name you will see is made up.
 
-00:00:09.134 --> 00:00:14.158
+00:00:09.133 --> 00:00:14.157
 To start, type your email and password, then select Log in.
 
-00:00:14.719 --> 00:00:17.996
+00:00:14.717 --> 00:00:17.994
 The menu on the left takes you everywhere.
 
-00:00:17.996 --> 00:00:23.302
+00:00:17.994 --> 00:00:23.300
 Patients, forms, athletes, and invoices each have their own section.
 
-00:00:23.858 --> 00:00:26.555
+00:00:23.853 --> 00:00:26.550
 Your menu may be shorter than this one.
 
-00:00:26.555 --> 00:00:30.081
+00:00:26.550 --> 00:00:30.076
 It depends on the role your administrator gave you.
 
-00:00:30.633 --> 00:00:37.616
-Open Patients to see everyone on service. You can search by name, or filter by status.
+00:00:30.628 --> 00:00:33.952
+Open Patients to see everyone on service.
 
-00:00:38.180 --> 00:00:44.059
-To add someone, select New patient. Type their name and diagnosis.
+00:00:33.952 --> 00:00:38.491
+To add someone, select New patient, and type their name.
 
-00:00:44.624 --> 00:00:51.603
-Choose the doctor, the insurance, the home health agency, and the PT Assistant who will see them.
+00:00:39.055 --> 00:00:45.929
+First, choose the category. For home health, pick the agency and the insurance.
 
-00:00:52.157 --> 00:00:57.089
+00:00:46.495 --> 00:00:52.774
+Add the diagnosis and the doctor. Then choose the PT, and the PT Assistant.
+
+00:00:53.325 --> 00:00:59.163
+If the assistant is not on the list, type their name in the box below, and select Add.
+
+00:00:59.728 --> 00:01:04.660
 Enter the number of approved visits, and select Create patient.
 
-00:00:57.089 --> 00:00:58.890
+00:01:04.660 --> 00:01:06.461
 The patient page opens.
 
-00:00:59.450 --> 00:01:02.694
+00:01:07.023 --> 00:01:10.267
 On the patient page, select Schedule visit.
 
-00:01:02.694 --> 00:01:08.503
+00:01:10.267 --> 00:01:16.076
 Pick the date and time, choose a clinic if there is one, and select Schedule.
 
-00:01:09.063 --> 00:01:11.687
+00:01:16.637 --> 00:01:19.261
 The visit now appears in the list.
 
-00:01:11.687 --> 00:01:15.701
+00:01:19.261 --> 00:01:23.275
 When it is time to do the paperwork, select Proceed.
 
-00:01:16.263 --> 00:01:18.853
+00:01:23.834 --> 00:01:26.424
 The first form is the route sheet.
 
-00:01:18.853 --> 00:01:25.101
+00:01:26.424 --> 00:01:32.672
 The agency, patient and dates are already filled in. Add the time in and time out.
 
-00:01:25.653 --> 00:01:31.592
+00:01:33.223 --> 00:01:39.162
 Hand the device to the patient so they can sign. Then sign your own name further down.
 
-00:01:33.336 --> 00:01:36.190
+00:01:40.799 --> 00:01:43.653
 Select Next to open the visit note.
 
-00:01:36.190 --> 00:01:40.349
+00:01:43.653 --> 00:01:47.812
 Your signature carries over, so you only sign once.
 
-00:01:40.909 --> 00:01:45.670
+00:01:48.367 --> 00:01:53.128
 Record the vital signs, then write what you did during the visit.
 
-00:01:45.670 --> 00:01:48.747
+00:01:53.128 --> 00:01:56.205
 When you are done, select Finish and save.
 
-00:01:49.600 --> 00:01:55.313
+00:01:58.317 --> 00:02:04.030
 The visit is now marked Notes done, and the finished forms are saved to the patient's record.
 
-00:01:55.863 --> 00:02:04.371
+00:02:04.585 --> 00:02:08.628
+For a clinic patient, choose Outpatient Clinic instead.
+
+00:02:08.628 --> 00:02:12.083
+Then pick the clinic, and how they are covered.
+
+00:02:13.292 --> 00:02:17.374
+These lists start empty, and you build them yourself.
+
+00:02:17.374 --> 00:02:23.535
+Type the name of the group, and select Add. Next time, it will be there to pick.
+
+00:02:24.094 --> 00:02:27.408
+Fill in the rest, and create the patient.
+
+00:02:29.005 --> 00:02:32.733
+Back on the list, use the filters at the top.
+
+00:02:32.733 --> 00:02:36.378
+Show only home health, and choose an agency.
+
+00:02:36.378 --> 00:02:40.438
+Or show only outpatients, by clinic and coverage.
+
+00:02:40.994 --> 00:02:44.313
+Home Health Forms starts with the evaluation.
+
+00:02:44.313 --> 00:02:47.927
+Open it, and select the button to add a new form.
+
+00:02:48.483 --> 00:02:52.116
+The evaluating PT fills in the yellow sections.
+
+00:02:52.116 --> 00:02:56.136
+The green sections are fixed, and cannot be changed.
+
+00:02:56.693 --> 00:02:59.639
+Choose the overall level of assistance.
+
+00:02:59.639 --> 00:03:04.247
+It copies to every activity, unless you pick a different one.
+
+00:03:04.247 --> 00:03:06.891
+Not applicable is on each list too.
+
+00:03:07.454 --> 00:03:13.412
+Further down are the instructions for the PT Assistant. Pick their name from the list.
+
+00:03:13.975 --> 00:03:18.538
+For the visit schedule, select a week box to open the calendar.
+
+00:03:18.538 --> 00:03:21.943
+Move to the month you need, and click the week.
+
+00:03:22.497 --> 00:03:24.949
+Save, and the evaluation is ready.
+
+00:03:24.949 --> 00:03:31.655
+The visit note, treatment order, PTA instructions, and team conference are filled in from it.
+
+00:03:32.210 --> 00:03:40.718
 Outpatient Forms holds the initial evaluation, the re-evaluation, and the discharge summary, together in one place.
 
-00:02:04.932 --> 00:02:09.218
+00:03:41.283 --> 00:03:45.569
 Enter the patient details, then fill in the evaluation.
 
-00:02:09.218 --> 00:02:11.711
+00:03:45.569 --> 00:03:48.062
 Here we add the range of motion.
 
-00:02:12.269 --> 00:02:14.556
+00:03:48.621 --> 00:03:50.908
 Now open the Re-Evaluation tab.
 
-00:02:14.556 --> 00:02:21.122
+00:03:50.908 --> 00:03:57.474
 The evaluation values are already there to compare against, so you never type them twice.
 
-00:02:21.675 --> 00:02:25.194
+00:03:58.026 --> 00:04:01.545
 Select Save, and the finished form appears.
 
-00:02:25.194 --> 00:02:29.368
+00:04:01.545 --> 00:04:05.719
 Use the buttons to download one form, or all three.
 
-00:02:29.930 --> 00:02:34.854
-Staging Forms works the same way, for home health evaluations.
-
-00:02:35.406 --> 00:02:39.214
+00:04:06.785 --> 00:04:10.593
 The Plan of Care is the one page treatment sheet.
 
-00:02:39.214 --> 00:02:42.090
+00:04:10.593 --> 00:04:13.469
 Open it, and select New plan of care.
 
-00:02:42.650 --> 00:02:46.754
+00:04:14.025 --> 00:04:18.129
 Enter the patient, both diagnoses, and the payer type.
 
-00:02:49.290 --> 00:02:53.848
+00:04:21.240 --> 00:04:25.798
 Then tick each treatment you want. Its blanks appear beside it.
 
-00:02:53.848 --> 00:02:58.333
+00:04:25.798 --> 00:04:30.283
 Fill in the minutes, the side, and anything else that applies.
 
-00:02:58.893 --> 00:03:05.404
+00:04:30.841 --> 00:04:37.352
 Save, and the sheet is ready. Your choices are circled, just like on paper.
 
-00:03:05.404 --> 00:03:08.876
+00:04:37.352 --> 00:04:40.824
 Select Download PDF to print or send it.
 
-00:03:09.440 --> 00:03:11.911
+00:04:41.390 --> 00:04:44.112
 Athletes are separate from patients.
 
-00:03:11.911 --> 00:03:17.813
-The list shows each athlete, their last visit, and whether they owe you for a session.
+00:04:44.112 --> 00:04:49.328
+To add one, open the Training Board, and select Register new athlete.
 
-00:03:18.368 --> 00:03:23.397
-Select Register athlete, and fill in their name, phone, and sport.
+00:04:49.891 --> 00:04:52.156
+Enter their first and last name.
 
-00:03:24.040 --> 00:03:29.609
-Add any injuries or allergies, so they show on the board while the athlete trains.
+00:04:52.156 --> 00:04:56.049
+Each athlete gets a number automatically when you save.
 
-00:03:30.166 --> 00:03:32.162
+00:04:56.601 --> 00:05:02.620
+Add their birthday, height, and weight. The age and BMI are worked out for you.
+
+00:05:03.176 --> 00:05:06.245
+Enter the sport, and pick their level.
+
+00:05:06.809 --> 00:05:08.961
+There is room for two coaches.
+
+00:05:08.961 --> 00:05:13.982
+Pick one from the list, or add a new coach with their phone and email.
+
+00:05:14.541 --> 00:05:20.770
+Write down their goals. When you enter a competition date, the countdown appears.
+
+00:05:21.333 --> 00:05:27.267
+Add any injuries or allergies. These show on the board while the athlete trains.
+
+00:05:27.822 --> 00:05:32.830
+Below that is the baseline assessment, followed by the pictures and the video.
+
+00:05:33.697 --> 00:05:35.693
 Set the rate per session.
 
-00:03:32.162 --> 00:03:38.709
+00:05:35.693 --> 00:05:42.240
 Tick the text message box only if they agreed to get payment reminders. Then save.
 
-00:03:39.275 --> 00:03:42.813
+00:05:42.794 --> 00:05:47.973
+The profile shows everything in one place, with the picture and the countdown.
+
+00:05:48.533 --> 00:05:54.896
+The Athletes page lists everyone, with their number, their coach, and whether they owe you for a session.
+
+00:05:55.453 --> 00:06:00.229
+Select a heading to sort by it. For example, by coach.
+
+00:06:00.229 --> 00:06:03.501
+Select it again to reverse the order.
+
+00:06:04.066 --> 00:06:10.152
+Coaches has its own page, with their contact details and how many athletes they have.
+
+00:06:10.152 --> 00:06:12.729
+Select a name to see those athletes.
+
+00:06:13.290 --> 00:06:16.828
 The Training Board is your screen for the clinic floor.
 
-00:03:42.813 --> 00:03:45.643
+00:06:16.828 --> 00:06:19.658
 It shows only the people training right now.
 
-00:03:46.204 --> 00:03:52.382
+00:06:20.213 --> 00:06:26.391
 When an athlete arrives, select their name from the list. This starts their visit.
 
-00:03:52.947 --> 00:03:57.667
+00:06:26.954 --> 00:06:31.674
 While they train, type the activity and how it is going.
 
-00:03:57.667 --> 00:04:02.050
+00:06:31.674 --> 00:06:36.057
 For example, on the treadmill. Then select Add note.
 
-00:04:02.615 --> 00:04:05.455
+00:06:36.610 --> 00:06:39.450
 A red label means this session is unpaid.
 
-00:04:05.455 --> 00:04:09.403
+00:06:39.450 --> 00:06:43.398
 The card also tells you if they owe for earlier sessions.
 
-00:04:09.961 --> 00:04:12.711
+00:06:43.955 --> 00:06:46.705
 When someone pays, select Mark paid.
 
-00:04:12.711 --> 00:04:17.295
+00:06:46.705 --> 00:06:51.289
 When they leave, select Finish, and they come off the board.
 
-00:04:17.846 --> 00:04:21.025
+00:06:51.854 --> 00:06:55.033
 Select an athlete to see their full history.
 
-00:04:21.025 --> 00:04:25.144
+00:06:55.033 --> 00:06:59.152
 Every visit is listed, with the progress notes you typed.
 
-00:04:25.709 --> 00:04:31.363
+00:06:59.706 --> 00:07:05.360
 The balance shows what they owe. Select Send reminder to text them right away.
 
-00:04:31.922 --> 00:04:36.714
+00:07:05.916 --> 00:07:10.708
 Once text messaging is set up, reminders also go out by themselves.
 
-00:04:36.714 --> 00:04:42.435
+00:07:10.708 --> 00:07:16.429
 The first is sent the day after an unpaid session, then weekly until it is paid.
 
-00:04:42.996 --> 00:04:46.470
+00:07:16.990 --> 00:07:20.464
 When they settle up, select Mark all paid.
 
-00:04:47.034 --> 00:04:51.988
+00:07:21.020 --> 00:07:25.974
 To bill a home health agency, open Invoices, and select New invoice.
 
-00:04:52.542 --> 00:04:54.627
+00:07:26.525 --> 00:07:28.610
 Choose the agency and the week.
 
-00:04:54.627 --> 00:04:58.460
+00:07:28.610 --> 00:07:32.443
 Your own visits that have not been billed yet are listed.
 
-00:04:59.014 --> 00:05:06.193
+00:07:33.001 --> 00:07:40.180
 Tick the visits to include. The total updates as you go. Then select Create invoice.
 
-00:05:06.746 --> 00:05:10.465
+00:07:40.735 --> 00:07:44.454
 Your invoice is ready to download as a PDF.
 
-00:05:11.023 --> 00:05:12.873
+00:07:45.007 --> 00:07:46.857
 That is the whole system.
 
-00:05:12.873 --> 00:05:18.424
+00:07:46.857 --> 00:07:52.408
 You can come back to this video at any time, and jump to the part you need.
 
-00:05:18.424 --> 00:05:20.126
+00:07:52.408 --> 00:07:54.110
 Thank you for watching.

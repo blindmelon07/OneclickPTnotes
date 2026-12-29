@@ -10,15 +10,16 @@
     },
     {
         "start": 30,
-        "title": "Adding a patient",
+        "title": "Adding a home health patient",
         "steps": [
             "Open Patients and select New patient.",
-            "Enter the name and diagnosis, then choose the doctor, insurance, agency and PT Assistant.",
+            "Enter the name and choose Home Health as the category.",
+            "Choose the agency, insurance, doctor, PT and PT Assistant. If an assistant is not listed, type their name and select Add.",
             "Enter the approved visits and select Create patient."
         ]
     },
     {
-        "start": 59,
+        "start": 66,
         "title": "Scheduling and documenting a visit",
         "steps": [
             "On the patient page, select Schedule visit and choose a date, time and clinic.",
@@ -28,7 +29,27 @@
         ]
     },
     {
-        "start": 115,
+        "start": 124,
+        "title": "Outpatients and sorting the list",
+        "steps": [
+            "Select New patient and choose Outpatient Clinic as the category.",
+            "Choose the clinic and the coverage, such as HMO, PPO or Self pay.",
+            "Pick from the list that appears, or type a new name and select Add.",
+            "On the Patients page, use the filters to sort by category, clinic, agency or coverage."
+        ]
+    },
+    {
+        "start": 160,
+        "title": "Home health forms",
+        "steps": [
+            "Open Home Health Forms and select New home health form.",
+            "The evaluating PT fills in the yellow sections. Green sections are fixed.",
+            "Pick the PTA from the list, and pick each visit week from the calendar.",
+            "Save, then download one form or all of them."
+        ]
+    },
+    {
+        "start": 212,
         "title": "Outpatient evaluation forms",
         "steps": [
             "Open Outpatient Forms and select New outpatient form.",
@@ -38,7 +59,7 @@
         ]
     },
     {
-        "start": 155,
+        "start": 246,
         "title": "Plan of care sheet",
         "steps": [
             "Open Plan of Care and select New plan of care.",
@@ -48,17 +69,29 @@
         ]
     },
     {
-        "start": 189,
+        "start": 281,
         "title": "Registering an athlete",
         "steps": [
-            "Open Athletes and select Register athlete.",
-            "Enter their details. Only the name and session rate are required.",
-            "Tick the text reminder box only if they agreed to receive texts.",
-            "Save."
+            "Open Training Board and select Register new athlete.",
+            "Enter their details. Only the first name, last name and session rate are required. The athlete number is given automatically.",
+            "Choose up to two coaches, or select Add a new coach.",
+            "Add goals, the target competition, medical history and the baseline assessment.",
+            "Add pictures and a video if you have them.",
+            "Tick the text reminder box only if they agreed to receive texts, then save."
         ]
     },
     {
-        "start": 219,
+        "start": 348,
+        "title": "Athlete and coach lists",
+        "steps": [
+            "Open Athletes to see everyone. Select a column heading to sort, and select it again to reverse.",
+            "Use the coach list at the top to show one coach's athletes.",
+            "Open Coaches to see every coach with their phone, email and number of athletes.",
+            "Select a coach to see their athletes."
+        ]
+    },
+    {
+        "start": 373,
         "title": "Using the training board",
         "steps": [
             "Open Training Board and select each athlete as they arrive.",
@@ -68,7 +101,7 @@
         ]
     },
     {
-        "start": 257,
+        "start": 411,
         "title": "Athlete history and payment reminders",
         "steps": [
             "Open an athlete to see every visit and progress note.",
@@ -77,7 +110,7 @@
         ]
     },
     {
-        "start": 286,
+        "start": 440,
         "title": "Creating a weekly invoice",
         "steps": [
             "Open Invoices and select New invoice.",
