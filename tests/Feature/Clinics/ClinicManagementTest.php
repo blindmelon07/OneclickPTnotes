@@ -18,7 +18,10 @@ test('staff can view the clinics page', function () {
     $this->actingAs($user)
         ->get(route('clinics.index'))
         ->assertOk()
-        ->assertSee($clinic->name);
+        ->assertSee($clinic->name)
+        ->assertSee($clinic->fax)
+        ->assertSee($clinic->email)
+        ->assertDontSee('Visits');
 });
 
 test('admins can create, edit and delete a clinic', function () {
@@ -30,14 +33,20 @@ test('admins can create, edit and delete a clinic', function () {
         ->set('name', 'Main Street Clinic')
         ->set('address', '12 Main St')
         ->set('phone', '555-123-4567')
+        ->set('fax', '555-123-9999')
+        ->set('email', 'main@example.com')
         ->call('save')
         ->assertHasNoErrors();
 
     $clinic = Clinic::sole();
     expect($clinic->name)->toBe('Main Street Clinic');
     expect($clinic->address)->toBe('12 Main St');
+    expect($clinic->fax)->toBe('555-123-9999');
+    expect($clinic->email)->toBe('main@example.com');
 
     $component->call('edit', $clinic->id)
+        ->assertSet('fax', '555-123-9999')
+        ->assertSet('email', 'main@example.com')
         ->set('name', 'Downtown Clinic')
         ->set('address', '')
         ->call('save')
@@ -121,4 +130,17 @@ test('the calendar can be filtered to one clinic', function () {
     $component->set('clinicId', null);
 
     expect($component->get('visits'))->toHaveCount(2);
+});
+
+test('a clinic email must be a valid address', function () {
+    $admin = User::factory()->create()->assignRole('admin');
+
+    Livewire::actingAs($admin)
+        ->test('pages::clinics.index')
+        ->set('name', 'Main Street Clinic')
+        ->set('email', 'not-an-email')
+        ->call('save')
+        ->assertHasErrors(['email' => 'email']);
+
+    expect(Clinic::count())->toBe(0);
 });

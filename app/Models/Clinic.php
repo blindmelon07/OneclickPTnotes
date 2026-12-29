@@ -14,7 +14,7 @@ use Spatie\Activitylog\Support\LogOptions;
  * An outpatient clinic location. Visits optionally belong to one, which lets
  * the calendar be filtered per clinic and lets SMS reminders say where to go.
  */
-#[Fillable(['name', 'address', 'phone'])]
+#[Fillable(['name', 'address', 'phone', 'fax', 'email'])]
 class Clinic extends Model
 {
     /** @use HasFactory<ClinicFactory> */
@@ -31,7 +31,7 @@ class Clinic extends Model
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
-            ->logOnly(['name', 'address', 'phone'])
+            ->logOnly(['name', 'address', 'phone', 'fax', 'email'])
             ->logOnlyDirty()
             ->dontLogEmptyChanges()
             ->useLogName('clinic');

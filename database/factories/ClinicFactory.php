@@ -21,6 +21,8 @@ class ClinicFactory extends Factory
             'name' => fake()->city().' Clinic',
             'address' => fake()->streetAddress(),
             'phone' => fake()->phoneNumber(),
+            'fax' => fake()->phoneNumber(),
+            'email' => fake()->safeEmail(),
         ];
     }
 }

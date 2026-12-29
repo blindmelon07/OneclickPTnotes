@@ -16,11 +16,15 @@ new #[Title('Clinics')] class extends Component {
 
     public string $phone = '';
 
+    public string $fax = '';
+
+    public string $email = '';
+
     public function create(): void
     {
         abort_unless(auth()->user()->can('patients.manage'), 403);
 
-        $this->reset(['editingId', 'name', 'address', 'phone']);
+        $this->reset(['editingId', 'name', 'address', 'phone', 'fax', 'email']);
 
         Flux::modal('clinic-form')->show();
     }
@@ -35,6 +39,8 @@ new #[Title('Clinics')] class extends Component {
         $this->name = $clinic->name;
         $this->address = (string) $clinic->address;
         $this->phone = (string) $clinic->phone;
+        $this->fax = (string) $clinic->fax;
+        $this->email = (string) $clinic->email;
 
         Flux::modal('clinic-form')->show();
     }
@@ -47,6 +53,8 @@ new #[Title('Clinics')] class extends Component {
             'name' => ['required', 'string', 'max:255'],
             'address' => ['nullable', 'string', 'max:255'],
             'phone' => ['nullable', 'string', 'max:255'],
+            'fax' => ['nullable', 'string', 'max:255'],
+            'email' => ['nullable', 'email', 'max:255'],
         ]);
 
         Clinic::updateOrCreate(['id' => $this->editingId], array_map(
@@ -74,7 +82,7 @@ new #[Title('Clinics')] class extends Component {
     #[Computed]
     public function clinics(): Collection
     {
-        return Clinic::withCount('visits')->orderBy('name')->get();
+        return Clinic::orderBy('name')->get();
     }
 }; ?>
 
@@ -96,7 +104,8 @@ new #[Title('Clinics')] class extends Component {
             <flux:table.column>{{ __('Name') }}</flux:table.column>
             <flux:table.column>{{ __('Address') }}</flux:table.column>
             <flux:table.column>{{ __('Phone') }}</flux:table.column>
-            <flux:table.column>{{ __('Visits') }}</flux:table.column>
+            <flux:table.column>{{ __('Fax') }}</flux:table.column>
+            <flux:table.column>{{ __('Email') }}</flux:table.column>
             <flux:table.column>{{ __('Actions') }}</flux:table.column>
         </flux:table.columns>
 
@@ -106,7 +115,8 @@ new #[Title('Clinics')] class extends Component {
                     <flux:table.cell variant="strong">{{ $clinic->name }}</flux:table.cell>
                     <flux:table.cell>{{ $clinic->address }}</flux:table.cell>
                     <flux:table.cell>{{ $clinic->phone }}</flux:table.cell>
-                    <flux:table.cell>{{ $clinic->visits_count }}</flux:table.cell>
+                    <flux:table.cell>{{ $clinic->fax }}</flux:table.cell>
+                    <flux:table.cell>{{ $clinic->email }}</flux:table.cell>
                     <flux:table.cell>
                         @can('patients.manage')
                             <div class="flex gap-2">
@@ -118,7 +128,7 @@ new #[Title('Clinics')] class extends Component {
                 </flux:table.row>
             @empty
                 <flux:table.row>
-                    <flux:table.cell colspan="5">{{ __('No clinics yet.') }}</flux:table.cell>
+                    <flux:table.cell colspan="6">{{ __('No clinics yet.') }}</flux:table.cell>
                 </flux:table.row>
             @endforelse
         </flux:table.rows>
@@ -130,6 +140,8 @@ new #[Title('Clinics')] class extends Component {
             <flux:input wire:model="name" :label="__('Name')" required autofocus />
             <flux:input wire:model="address" :label="__('Address')" :description="__('Included in text reminders so patients know where to go.')" />
             <flux:input wire:model="phone" :label="__('Phone')" :description="__('Included in text reminders as the number to call to reschedule.')" />
+            <flux:input wire:model="fax" :label="__('Fax')" />
+            <flux:input wire:model="email" type="email" :label="__('Email')" />
             <div class="flex">
                 <flux:spacer />
                 <flux:button type="submit" variant="primary">{{ __('Save') }}</flux:button>
