@@ -142,7 +142,7 @@ new #[Title('Home Health Form')] class extends Component {
     </div>
 
     <div class="mb-6 flex flex-wrap items-center gap-4 text-sm">
-        <span class="flex items-center gap-2"><span class="inline-block size-3 rounded-sm bg-yellow-300"></span>{{ __('Yellow — filled in by the VA') }}</span>
+        <span class="flex items-center gap-2"><span class="inline-block size-3 rounded-sm bg-yellow-300"></span>{{ __('Yellow — filled in by the evaluating PT') }}</span>
         <span class="flex items-center gap-2"><span class="inline-block size-3 rounded-sm bg-green-500"></span>{{ __('Green — fixed, cannot be edited') }}</span>
     </div>
 

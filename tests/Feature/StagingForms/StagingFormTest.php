@@ -297,3 +297,12 @@ test('a week typed on an older form is kept', function () {
 
     expect($stagingForm->fresh()->formData()['pta_schedule'][0]['week_of'])->toBe('JAN 3-9, 2027');
 });
+
+test('the yellow fields are labelled as filled in by the evaluating pt', function () {
+    $admin = User::factory()->create()->assignRole('admin');
+
+    $this->actingAs($admin)->get(route('staging-forms.create'))
+        ->assertOk()
+        ->assertSee('Yellow — filled in by the evaluating PT')
+        ->assertDontSee('filled in by the VA');
+});
